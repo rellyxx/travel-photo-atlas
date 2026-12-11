@@ -212,7 +212,7 @@ function appendPhotoTiles() {
   let html = '';
   for (let i = paintedPhotos; i < end; i++) {
     const {photo,place} = filteredPhotos[i];
-    html += '<button class="photo-tile" data-index="'+i+'"><img loading="lazy" decoding="async" src="'+esc(photo.preview || photo.src)+'" alt=""><strong>'+esc(photo.title || place.name)+'</strong><small>'+esc(join(place.name,dateText(photo.date)))+'</small></button>';
+    html += '<button class="photo-tile" data-index="'+i+'"><img loading="lazy" decoding="async" src="'+esc(photo.preview || photo.src)+'" alt=""><strong>'+esc(photo.title || place.name)+'</strong><small>'+esc(join(photo.motion ? '实况' : '',place.name,dateText(photo.date)))+'</small></button>';
   }
   grid.insertAdjacentHTML('beforeend',html);
   paintedPhotos = end;
@@ -323,13 +323,51 @@ function showPublicLibrary() {
   showLibrary();
   if(entering) void loadPublicPage();
 }
+const liveVideo = $('live-video');
+const liveButton = $('play-live');
+function stopLive() {
+  liveButton.textContent = '▶ 播放实况';
+  if (!liveVideo.hidden || liveVideo.hasAttribute('src')) {
+    liveVideo.pause();
+    liveVideo.removeAttribute('src');
+    liveVideo.load();
+  }
+  liveVideo.hidden = true;
+  $('lightbox-img').hidden = false;
+}
+liveButton.onclick = async () => {
+  const photo = viewerItems[viewerIndex]?.photo;
+  if (!photo?.motion) return;
+  if (!liveVideo.hidden) { stopLive(); return; }
+  liveVideo.poster = photo.display || photo.src;
+  liveVideo.src = photo.motion;
+  liveVideo.hidden = false;
+  $('lightbox-img').hidden = true;
+  liveButton.textContent = '查看静态照片';
+  try { await liveVideo.play(); }
+  catch (error) {
+    if (viewerItems[viewerIndex]?.photo !== photo || liveVideo.hidden || error.name === 'AbortError') return;
+    stopLive(); showNotice('无法播放实况。可以下载实况原视频查看。');
+  }
+};
+liveVideo.onended = stopLive;
+liveVideo.onerror = () => {
+  if (liveVideo.hidden || !liveVideo.hasAttribute('src')) return;
+  stopLive(); showNotice('视频读取失败，请重试或下载实况原视频。');
+};
 function displayPhoto(index) {
   viewerIndex=(index+viewerItems.length)%viewerItems.length;
   const {place,photo}=viewerItems[viewerIndex];
   $('public-photo-tools').hidden=collection!=='public';
   if(collection==='public') $('download-public-photo').href=photo.src;
   else $('download-public-photo').removeAttribute('href');
-  $('lightbox-img').src=photo.src;
+  stopLive();
+  liveButton.hidden = !photo.motion;
+  const movieLink = $('download-motion');
+  movieLink.hidden = !photo.motionOriginal;
+  if (photo.motionOriginal) movieLink.href = photo.motionOriginal;
+  else movieLink.removeAttribute('href');
+  $('lightbox-img').src=photo.display || photo.src;
   $('lightbox-img').alt=photo.title || place.name;
   $('lightbox-title').textContent=photo.title || place.name;
   $('lightbox-place').textContent=join(place.name,place.country);
@@ -466,6 +504,7 @@ $('locate-photo').onclick=()=>{
 $('photo-prev').onclick=()=>displayPhoto(viewerIndex-1);
 $('photo-next').onclick=()=>displayPhoto(viewerIndex+1);
 lightbox.onkeydown=e=>{
+  if (e.target === liveVideo) return;
   if(e.key==='ArrowLeft'||e.key==='ArrowRight') {
     e.preventDefault(); displayPhoto(viewerIndex+(e.key==='ArrowLeft'?-1:1));
   }
@@ -474,13 +513,15 @@ let touchStart=null;
 const stage=document.querySelector('.lightbox-stage');
 stage.ontouchstart=e=>{ touchStart=e.touches.length===1?e.touches[0].clientX:null; };
 stage.ontouchend=e=>{
-  if(touchStart!==null) {
+  if(touchStart!==null && liveVideo.hidden) {
     const dx=e.changedTouches[0].clientX-touchStart;
     if(Math.abs(dx)>55) displayPhoto(viewerIndex+(dx<0?1:-1));
   }
   touchStart=null;
 };
-lightbox.onclose=()=>$('lightbox-img').removeAttribute('src');
+lightbox.onclose=()=>{
+  if (!lightbox.open) { stopLive(); $('lightbox-img').removeAttribute('src'); }
+};
 document.querySelectorAll('[data-dismiss]').forEach(btn=>btn.onclick=()=>btn.closest('dialog').close());
 for(const dialog of [picker,library,lightbox]) dialog.addEventListener('click',e=>{
   if(e.target!==dialog) return;

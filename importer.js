@@ -1,3 +1,5 @@
+import {parseHeif} from './media/heif.js';
+import {inspectLiveVideo, isLiveVideo, makeLivePlayback, pairLiveMedia, readLivePhotoIdentifier} from './live-media.js';
 export { loadSavedPlaces } from './photo-store.js';
 
 let activeDialog;
@@ -159,9 +161,14 @@ function placeForGps(point, candidates) {
 const uploadIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3m-4.5 4.5L12 3l4.5 4.5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>';
 const closeIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>';
 
-const acceptedTypes = new Set(['image/jpeg', 'image/pjpeg', 'image/png', 'image/webp']);
+const acceptedTypes = new Set(['image/jpeg', 'image/pjpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif']);
 const maxFileSize = 10 * 1024 * 1024;
 const regions = ['其他', '亚洲', '欧洲', '北美洲', '南美洲', '非洲', '大洋洲', '南极洲'];
+
+async function contentHash(bytes) {
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('');
+}
 
 function newPlace(fields) {
   const name = fields.name.value.trim();
@@ -183,16 +190,19 @@ export function openImport({ places = [], onPublish, onPublished, initialFiles =
       <header class="pmi-head"><div><h2 id="pm-import-title">上传照片</h2><p>选多张照片，按拍摄地点放上公共地图。</p></div>
         <button type="button" class="pmi-icon-button" data-close aria-label="关闭上传窗口">${closeIcon}</button></header>
       <div class="pmi-body">
-        <input type="file" multiple accept="image/jpeg,image/png,image/webp" data-files hidden>
+        <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif,video/quicktime,video/mp4,.heic,.heif,.mov,.mp4" data-files hidden>
         <button class="pmi-upload" type="button" data-pick>${uploadIcon}<span data-pick-label>选择或拖入照片</span>
-          <small>JPEG、PNG、WebP · 每张最多 10 MiB</small></button>
+          <small>JPEG、PNG、WebP、HEIC、HEIF · 每张最多 10 MiB</small></button>
+        <p class="pmi-help">上传 iPhone 实况照片时，可一次选中多张原片和配套的 MOV 或 MP4。<a href="/guide/#live" target="_blank" rel="noopener">如何从 iPhone 导出</a></p>
         <div data-file-box hidden>
           <div class="pmi-file-heading"><span data-count></span></div>
           <ul class="pmi-queue" data-list></ul>
         </div>
+        <div data-unpaired hidden><p class="pmi-status" data-unpaired-note></p>
+          <button class="pmi-link" type="button" data-discard>移除未配对视频</button></div>
         <p data-status role="status" class="pmi-status" hidden></p>
         <label class="pmi-consent" data-consent-wrap hidden><input type="checkbox" data-consent>
-          <span>我同意公开所选照片、拍摄日期和地点。任何人都能下载原图，原图可能含有 GPS 等 EXIF 信息。</span></label>
+          <span>我同意公开照片、拍摄地点和日期，以及所选实况的视频和声音。任何人都能下载原片，原片可能含有 GPS 等拍摄信息。</span></label>
       </div>
       <footer class="pmi-foot">
         <span data-progress class="pmi-progress" role="status"></span>
@@ -212,6 +222,7 @@ export function openImport({ places = [], onPublish, onPublished, initialFiles =
       <strong class="pmi-filename"></strong><span data-summary></span></span><span class="pmi-chevron" aria-hidden="true">⌄</span></summary>
     <div class="pmi-edit"><fieldset>
       <label class="pmi-field">照片标题<input data-title maxlength="100"></label>
+      <label class="pmi-field" data-motion-wrap hidden>实况视频<select data-motion></select></label>
       <label class="pmi-field">拍摄地点<select data-mode></select></label>
       <p data-gps-text class="pmi-help" hidden></p>
       <label class="pmi-field" data-existing hidden>已有地点<select data-place></select></label>
@@ -230,6 +241,8 @@ export function openImport({ places = [], onPublish, onPublished, initialFiles =
   placesOption.append(new Option('请选择地点', ''));
   places.forEach((p, i) => placesOption.append(new Option(p.name, String(i))));
   const choices = [];
+  const videos = [];
+  let unpaired = [];
   const fileHashes = new Set();
   let reading = false;
   let writing = false;
@@ -250,6 +263,38 @@ export function openImport({ places = [], onPublish, onPublished, initialFiles =
     return !row.done && (row.submission || (destination(row) && row.fields.title.value.trim()));
   }
   function needsManual(row) { return !row.gps && !row.done && !row.submission && !destination(row); }
+  function renderVideoOptions(row) {
+    const f = row.fields;
+    f['motion-wrap'].hidden = !videos.length && !row.assetId;
+    if (f['motion-wrap'].hidden || !row.details.open) return;
+    const auto = row.video && row.motionChoice === 'auto' ? '自动配对 · ' + row.video.file.name : '自动配对';
+    f.motion.replaceChildren(new Option(auto, 'auto'), new Option('仅上传静态照片', 'none'));
+    for (const video of (row.video ? [row.video, ...unpaired] : unpaired)) {
+      if (row.assetId && video.assetId && row.assetId !== video.assetId) continue;
+      const label = video.file.name + ' · ' + video.duration.toFixed(1) + ' 秒';
+      f.motion.add(new Option(label, video.key));
+    }
+    f.motion.value = row.motionChoice;
+  }
+  function refreshPairs() {
+    // A failed request may already have reached storage. Keep its original pairing on retry.
+    const editable = choices.filter(row => !row.done && !row.submission);
+    const reserved = new Set(choices.filter(row => row.done || row.submission).map(row => row.video));
+    const byKey = new Map(videos.map(video => [video.key, video]));
+    for (const row of editable) {
+      row.video = byKey.get(row.motionChoice);
+      if (row.video) reserved.add(row.video);
+    }
+    const available = videos.filter(video => !reserved.has(video));
+    const matches = pairLiveMedia(editable.filter(row => row.motionChoice === 'auto'), available);
+    for (const [row, video] of matches) row.video = video;
+    const used = new Set(choices.map(row => row.video));
+    unpaired = videos.filter(video => !used.has(video));
+    get('unpaired').hidden = !unpaired.length;
+    get('unpaired-note').textContent = unpaired.length ? '待配对视频：' + unpaired.map(video => video.file.name).join('、') +
+      '。可继续添加对应照片，或展开已选照片指定视频。' : '';
+    for (const row of editable) renderVideoOptions(row);
+  }
   function renderRow(row, showApply = choices.some(needsManual)) {
     const {element, fields: f} = row;
     const place = destination(row);
@@ -265,12 +310,13 @@ export function openImport({ places = [], onPublish, onPublished, initialFiles =
     const label = place?.name || '待补地点';
     let message = label;
     if (row.done) message = '已上传 · ' + label;
-    else if (row.uploading) message = '正在上传 · ' + label;
+    else if (row.uploading) message = row.uploading + ' · ' + label;
     else if (row.error) message = '未上传 · ' + row.error;
     else if (mode === 'gps') message = 'GPS · ' + label;
     else if (!place) message = '待补地点 · 展开选择';
     else if (!f.title.value.trim()) message = '待补标题 · ' + label;
-    f.summary.textContent = message;
+    const mediaLabel = row.video ? '实况 · ' : row.assetId && row.motionChoice === 'auto' && !locked ? '仅收到静态图，可补选配套视频 · ' : '';
+    f.summary.textContent = mediaLabel + message;
     element.dataset.state = row.done ? 'done' : row.error || !place ? 'needs-attention' : 'ready';
   }
   function update() {
@@ -285,12 +331,13 @@ export function openImport({ places = [], onPublish, onPublished, initialFiles =
       missing ? missing + ' 张待补信息' : ''].filter(Boolean).join(' · ');
     consent.disabled = reading || writing;
     get('pick').disabled = reading || writing;
+    get('discard').disabled = reading || writing;
     get('pick-label').textContent = reading ? '正在读取拍摄地点…' : choices.length ? '继续添加照片' : '选择或拖入照片';
     get('close').disabled = writing;
     get('cancel').disabled = writing;
     get('cancel').textContent = complete ? '查看地图' : '取消';
     get('progress').textContent = writing ? '已处理 ' + uploadedThisPass + ' / ' + passTotal : '';
-    save.disabled = writing || reading || !consent.checked || !valid;
+    save.disabled = writing || reading || !consent.checked || !valid || !!unpaired.length;
     save.textContent = writing ? '正在上传…' : valid ? ((failed && valid === failed) ? '重试 ' : '上传 ') + valid + ' 张照片' : '上传照片';
   }
   function sync() {
@@ -306,6 +353,7 @@ export function openImport({ places = [], onPublish, onPublished, initialFiles =
     fileHashes.delete(row.hash);
     URL.revokeObjectURL(row.previewUrl);
     row.element.remove();
+    refreshPairs();
     if (!choices.length) { consent.checked = false; status(); }
     sync();
     (choices[Math.min(index,choices.length-1)]?.element.querySelector('summary') || get('pick')).focus();
@@ -328,13 +376,14 @@ export function openImport({ places = [], onPublish, onPublished, initialFiles =
     }
     sync();
   }
-  function addRow(file, hash, metadata, thumbnail, gps) {
+  function addRow(file, hash, metadata, {thumbnail,display}, gps, assetId) {
     const element = rowTemplate.content.firstElementChild.cloneNode(true);
-    const keys = ['mode','place','gps-text','existing','new','title','name','lat','lon','country','region','date','summary','apply','remove'];
+    const keys = ['mode','place','gps-text','existing','new','motion-wrap','motion','title','name','lat','lon','country','region','date','summary','apply','remove'];
     const fields = Object.fromEntries(keys.map(key => [key, element.querySelector('[data-' + key + ']')]));
     const previewUrl = URL.createObjectURL(thumbnail || file);
-    const row = {file, hash, thumbnail, gps, element, fields, previewUrl, requestId: crypto.randomUUID(),
-      done:false, submission:null, uploading:false, error:''};
+    const details = element.querySelector('details');
+    const row = {file, hash, thumbnail, display, gps, assetId, element, details, fields, previewUrl, requestId: crypto.randomUUID(),
+      done:false, submission:null, uploading:'', motionChoice:'auto', error:''};
     element.querySelector('img').src = previewUrl;
     element.querySelector('.pmi-filename').textContent = file.name;
     fields.title.value = (file.name.replace(/\.[^.]+$/, '').trim() || '旅行照片').slice(0,100);
@@ -347,9 +396,15 @@ export function openImport({ places = [], onPublish, onPublished, initialFiles =
     fields.mode.add(new Option('手动输入地点','new'));
     fields.place.append(placesOption.cloneNode(true));
     regions.forEach(region => fields.region.add(new Option(region, region)));
-    if (!gps && !choices.some(item => !item.gps && !destination(item))) element.querySelector('details').open = true;
+    if (!gps && !choices.some(item => !item.gps && !destination(item))) details.open = true;
+    details.ontoggle = () => { if (details.open) renderVideoOptions(row); };
     fields.remove.onclick = () => remove(row);
     fields.apply.onclick = () => applyPlace(row);
+    fields.motion.onchange = () => {
+      row.motionChoice = fields.motion.value;
+      consent.checked = false;
+      refreshPairs(); sync();
+    };
     element.addEventListener('input', () => { row.error = ''; sync(); });
     choices.push(row);
     fileHashes.add(hash);
@@ -359,35 +414,52 @@ export function openImport({ places = [], onPublish, onPublished, initialFiles =
   async function addFiles(files) {
     if (reading || writing || !files.length) return;
     reading = true; consent.checked = false; status(); update();
-    let skipped = 0, duplicates = 0;
+    let skipped = 0, duplicates = 0, firstIssue = '';
     const candidates = [...places, ...choices.map(row => row.gps).filter(Boolean)];
     try {
       for (const file of files) {
         if (!dialog.open) break;
-        const supported = acceptedTypes.has(file.type) || (!file.type && /\.(jpe?g|png|webp)$/i.test(file.name));
-        if (!supported || !file.size || file.size > maxFileSize) { skipped++; continue; }
         try {
+          if (isLiveVideo(file)) {
+            const info = await inspectLiveVideo(file);
+            const key = await contentHash(await file.arrayBuffer());
+            if (videos.some(video => video.key === key)) { duplicates++; continue; }
+            videos.push({...info, key});
+            continue;
+          }
+          const supported = acceptedTypes.has(file.type) || ((!file.type || file.type === 'application/octet-stream') &&
+            /\.(jpe?g|png|webp|heic|heif)$/i.test(file.name));
+          if (!supported || !file.size || file.size > maxFileSize) { skipped++; continue; }
           // Content, rather than a camera's repeated file name, identifies duplicates in this batch.
           const buffer = await file.arrayBuffer();
-          const digest = await crypto.subtle.digest('SHA-256', buffer);
-          const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('');
+          const hash = await contentHash(buffer);
           if (fileHashes.has(hash)) { duplicates++; continue; }
-          const preview = await preparePhoto(file);
+          const heif = parseHeif(buffer);
+          if (heif && (heif.width * heif.height > 64e6 || Math.max(heif.width, heif.height) > 20000)) {
+            throw Error('照片尺寸超过 6400 万像素或单边超过 20000 像素。');
+          }
+          if (!heif && (/\.hei[cf]$/i.test(file.name) || /^image\/hei[cf]$/.test(file.type))) {
+            throw Error('此 HEIF 文件没有可读取的 HEVC 原片。');
+          }
+          const preview = heif ? await (await import('./heif-preview.js')).makeHeifPreviews(file, heif) : await preparePhoto(file);
           if (!preview) { skipped++; continue; }
-          const metadata = readMetadata(buffer);
+          const exif = heif?.exif;
+          const metadata = exif ? parseExif(exif.buffer, exif.byteOffset, exif.byteLength) : readMetadata(buffer);
+          const assetId = await readLivePhotoIdentifier(exif || buffer);
           if (!dialog.open) break;
           const gps = Number.isFinite(metadata.lat) ? placeForGps(metadata, candidates) : null;
           if (gps && !candidates.includes(gps)) candidates.push(gps);
-          addRow(file, hash, metadata, preview.thumbnail, gps);
-        } catch { skipped++; }
+          addRow(file, hash, metadata, preview, gps, assetId);
+        } catch (error) { skipped++; firstIssue ||= file.name + '：' + (error?.message || '无法读取文件'); }
       }
     } finally {
       reading = false;
       if (dialog.open) {
         const notes = [];
         if (skipped) notes.push(skipped + ' 个文件不符合格式、大小要求或无法读取');
-        if (duplicates) notes.push(duplicates + ' 张重复照片已跳过');
-        status(notes.join('；')); sync();
+        if (firstIssue) notes.push(firstIssue);
+        if (duplicates) notes.push(duplicates + ' 个重复文件已跳过');
+        refreshPairs(); status(notes.join('；')); sync();
       }
     }
   }
@@ -395,6 +467,11 @@ export function openImport({ places = [], onPublish, onPublished, initialFiles =
   get('close').onclick = close;
   get('cancel').onclick = close;
   get('pick').onclick = () => picker.click();
+  get('discard').onclick = () => {
+    for (const video of unpaired) videos.splice(videos.indexOf(video),1);
+    consent.checked = false;
+    refreshPairs(); sync();
+  };
   picker.onchange = () => { void addFiles(Array.from(picker.files)); picker.value = ''; };
   consent.onchange = update;
   dialog.addEventListener('cancel', e => { if (writing) e.preventDefault(); });
@@ -423,7 +500,7 @@ export function openImport({ places = [], onPublish, onPublished, initialFiles =
   }, {once:true});
   dialog.querySelector('form').onsubmit = async e => {
     e.preventDefault();
-    if (reading || writing || !consent.checked) return;
+    if (reading || writing || !consent.checked || unpaired.length) return;
     const queue = choices.filter(ready);
     if (!queue.length) return;
     writing = true;
@@ -434,11 +511,19 @@ export function openImport({ places = [], onPublish, onPublished, initialFiles =
       for (const row of queue) {
         // After an ambiguous network failure retry exactly the same bytes,
         // metadata and UUID, even if the previous response was lost.
-        row.submission ??= { file:row.file, thumbnail:row.thumbnail, place:destination(row),
-          title:row.fields.title.value.trim(), date:row.fields.date.value, requestId:row.requestId };
-        row.error = ''; row.uploading = true; renderRow(row);
+        row.error = ''; row.uploading = '正在上传'; renderRow(row);
         let stop = false;
         try {
+          if (!row.submission) {
+            let playback;
+            if (row.video) {
+              row.uploading = '正在准备实况视频'; renderRow(row);
+              playback = await makeLivePlayback(row.video.file, row.video);
+            }
+            row.submission = { file:row.file, thumbnail:row.thumbnail, display:row.display, motion:row.video?.file,
+              playback, place:destination(row), title:row.fields.title.value.trim(), date:row.fields.date.value, requestId:row.requestId };
+          }
+          row.uploading = '正在上传'; renderRow(row);
           const photo = await onPublish(row.submission);
           row.done = true;
           row.element.querySelector('details').open = false;
@@ -455,7 +540,7 @@ export function openImport({ places = [], onPublish, onPublished, initialFiles =
         if (stop) break;
       }
     } finally {
-      writing = false; sync();
+      writing = false; refreshPairs(); sync();
     }
     if (choices.every(row => row.done)) dialog.close();
     else {

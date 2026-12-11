@@ -272,11 +272,16 @@ export function createPlaceDetail({ onOpenPhoto, onClose } = {}) {
     for (const [index, photo] of place.photos.slice(0, 3).entries()) {
       const button = document.createElement('button');
       button.type = 'button';
-      button.setAttribute('aria-label', '查看' + (photo.title || '第 ' + (index + 1) + ' 张照片'));
+      button.setAttribute('aria-label', (photo.motion ? '查看实况照片 ' : '查看') + (photo.title || '第 ' + (index + 1) + ' 张照片'));
       const img = new Image();
       img.src = photo.preview || photo.src;
       img.alt = '';
       button.append(img);
+      if (photo.motion) {
+        const badge = document.createElement('span');
+        badge.textContent = '实况';
+        button.append(badge);
+      }
       button.onclick = () => onOpenPhoto?.(nextPlace, index);
       thumbs.append(button);
     }

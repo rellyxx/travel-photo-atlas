@@ -18,6 +18,8 @@ function readPhoto(row) {
   return {
     id: String(row.id), title: String(row.title || place.name), date: String(row.date || ''),
     src, preview: mediaUrl(row.preview) || src,
+    display: mediaUrl(row.display) || src,
+    motion: mediaUrl(row.motion), motionOriginal: mediaUrl(row.motionOriginal),
     place: { name: place.name, lat: place.lat, lon: place.lon,
       country: String(place.country || ''), region: String(place.region || '其他') }
   };
@@ -55,12 +57,15 @@ export function groupPublicPlaces(photos) {
   return [...places.values()];
 }
 
-export async function publishPhoto({file,thumbnail,title,date,place,requestId}) {
+export async function publishPhoto({file,thumbnail,display,motion,playback,title,date,place,requestId}) {
   const form = new FormData();
   form.append('file', file, file.name);
   if (thumbnail && thumbnail.size <= 256 * 1024) form.append('thumbnail', thumbnail, 'preview');
   for (const [key, value] of Object.entries({title,date,name:place.name,country:place.country || '',
     region:place.region || '其他',lat:place.lat,lon:place.lon,consent:'public'})) form.append(key, String(value));
+  if (display) form.append('display', display, 'display.jpg');
+  if (motion) form.append('motion', motion, motion.name);
+  if (playback && playback !== motion) form.append('playback', playback, 'playback.mp4');
   if (requestId) form.append('requestId', requestId);
   const response = await fetch('/api/photos', {
     method:'POST', headers: {Accept:'application/json'}, body:form

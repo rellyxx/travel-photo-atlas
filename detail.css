@@ -148,6 +148,7 @@
 .place-detail-stats small { color: #9aa1ad; font-size: 11px; font-weight: 400; }
 .place-detail-thumbs { display: flex; gap: 5px; }
 .place-detail-thumbs button {
+  position: relative;
   display: block;
   flex: 1;
   min-width: 0;
@@ -159,6 +160,7 @@
   overflow: hidden;
 }
 .place-detail-thumbs img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.place-detail-thumbs span { position: absolute; bottom: 4px; left: 4px; padding: 1px 5px; border-radius: 4px; background: #10151bd9; color: #fff; font-size: 10px; }
 .place-detail-thumbs button:hover img { filter: brightness(1.12); }
 .place-detail-open {
   width: 100%;

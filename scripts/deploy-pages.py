@@ -11,16 +11,22 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parent.parent
+SHARED_MODULES = {"media/heif.js", "media/live-container.js"}
 PUBLIC_FILES = {
     "index.html", "404.html", "atlas.svg", "_routes.json", "robots.txt", "sitemap.xml",
     "styles.css", "globe.css", "detail.css", "importer.css",
     "app.js", "globe.js", "detail.js", "demo.js", "importer.js", "photo-store.js", "public-album.js",
+    "heif-preview.js", "heif-worker.js", "live-media.js", "media/live-worker.js",
+    "vendor/heif/libheif.js", "vendor/heif/libheif.wasm", "vendor/heif/NOTICE.md",
+    "vendor/heif/LICENSE.txt", "vendor/heif/libde265-LICENSE.txt", "vendor/heif/emscripten-LICENSE.txt",
+    "vendor/live/ffmpeg-core.js", "vendor/live/ffmpeg-core.wasm.gz",
+    "vendor/live/NOTICE.md", "vendor/live/COPYING.GPLv2",
     "geo/earth-renderer.js", "geo/world-mask.webp", "geo/transport-mask.webp",
     "guide/index.html", "guide/guide.css",
     "promo/cover.jpg", "promo/travel-photo-atlas.mp4",
     "LICENSE", "promo/CREDITS.md", "photos/CREDITS.md", "fonts/OFL.txt",
     "geo/WORLD-ATLAS-LICENSE.txt", "geo/SOURCES.md", "geo/TRANSPORT.md",
-}
+} | SHARED_MODULES
 PUBLIC_MEDIA = {
     "fonts": "*.woff2",
     "photos": "*.jpg",
@@ -58,6 +64,11 @@ def stage(commit, workdir):
         with target.open("wb") as output:
             subprocess.run(["git", "cat-file", "blob", oid.decode()], cwd=ROOT,
                            stdout=output, check=True)
+        if str(path) in SHARED_MODULES:
+            # Functions resolve their shared parsers relative to ./functions,
+            # while the browser imports its copy from the public directory.
+            (workdir / path.parent).mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(target, workdir / path)
     missing = PUBLIC_FILES - found
     if missing:
         raise SystemExit("Missing public files in this commit: " + ", ".join(sorted(missing)))

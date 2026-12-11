@@ -85,6 +85,9 @@
 .pm-import .pmi-location { display: grid; gap: 13px; margin-top: -3px; }
 .pm-import .pmi-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .pm-import .pmi-help { display: block; margin: 6px 0 0; font-size: 12px; font-weight: 400; line-height: 1.55; color: var(--pmi-soft); }
+.pm-import .pmi-help a { color: #89caff; text-underline-offset: 2px; }
+.pm-import [data-unpaired-note] { overflow-wrap: anywhere; }
+.pm-import [data-unpaired] .pmi-link { padding-left: 0; margin-top: 5px; }
 .pm-import [data-gps-text] { margin: -5px 0 0; }
 .pm-import .pmi-status { margin: 0; font-size: 12px; line-height: 1.55; color: #eabca8; }
 .pm-import .pmi-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.6; color: var(--pmi-ink); cursor: pointer; }

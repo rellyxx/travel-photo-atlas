@@ -34,7 +34,7 @@
         "name": "旅行照片地图",
         "alternateName": "Travel Photo Atlas",
         "url": "https://travel-photo-atlas.pages.dev/",
-        "description": "无需注册即可批量上传旅行照片到公共地图。应用逐张读取 JPEG、PNG 和 WebP 中保存的 EXIF GPS，为缺少坐标的照片提供手动选点，并在 3D 地球上按拍摄地点展示原图。",
+        "description": "无需注册即可批量上传旅行照片到公共地图。支持 iPhone HEIC、HEIF 和实况照片。应用逐张读取 EXIF GPS，在地球上展示拍摄地点，点开照片可以查看静态图或播放配对的实况片段。",
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Web",
         "browserRequirements": "启用 JavaScript。",
@@ -140,8 +140,8 @@
   </dialog>
   <dialog id="lightbox" class="lightbox panel" aria-label="照片查看器">
     <div class="lightbox-top"><span id="lightbox-place"></span><div id="public-photo-tools" hidden><button class="round-action" id="locate-photo">在地图上查看</button><a id="download-public-photo" download>下载原图</a></div><button class="circle" data-dismiss aria-label="关闭照片"><i data-icon="x"></i></button></div>
-    <div class="lightbox-stage"><button id="photo-prev" class="viewer-arrow" aria-label="上一张照片"><i data-icon="chevron-left"></i></button><img id="lightbox-img" alt=""><button id="photo-next" class="viewer-arrow" aria-label="下一张照片"><i data-icon="chevron-right"></i></button></div>
-    <div class="lightbox-meta"><div><h2 id="lightbox-title"></h2><p id="lightbox-date"></p></div><span id="lightbox-index"></span></div>
+    <div class="lightbox-stage"><button id="photo-prev" class="viewer-arrow" aria-label="上一张照片"><i data-icon="chevron-left"></i></button><img id="lightbox-img" alt=""><video id="live-video" controls playsinline preload="none" aria-label="实况照片视频" hidden></video><button type="button" class="live-play" id="play-live" hidden>▶ 播放实况</button><button id="photo-next" class="viewer-arrow" aria-label="下一张照片"><i data-icon="chevron-right"></i></button></div>
+    <div class="lightbox-meta"><div><h2 id="lightbox-title"></h2><p id="lightbox-date"></p><a id="download-motion" download hidden>下载实况原视频</a></div><span id="lightbox-index"></span></div>
   </dialog>
   <div class="notice" role="status" id="notice" hidden></div>
   <script type="module" src="app.js"></script>

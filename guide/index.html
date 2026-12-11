@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0a0b0d">
   <title>如何按拍摄地点整理旅行照片｜批量上传与 GPS 定位指南 · Travel Photo Atlas</title>
-  <meta name="description" content="了解如何批量上传旅行照片到公共地图，让带 EXIF GPS 的照片 自动归入各自拍摄地点，并为同批没有定位的照片补选地点。">
+  <meta name="description" content="将 iPhone HEIC、HEIF 与 JPEG 等旅行照片批量上传到公共地图，按 EXIF GPS 自动归入拍摄地点。了解如何补选位置、配对实况照片和播放原声短片。">
   <link rel="canonical" href="https://travel-photo-atlas.pages.dev/guide/">
   <link rel="icon" href="/atlas.svg" type="image/svg+xml">
   <link rel="stylesheet" href="guide.css">
@@ -13,7 +13,7 @@
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="Travel Photo Atlas 旅行照片地图">
   <meta property="og:title" content="如何按拍摄地点整理旅行照片">
-  <meta property="og:description" content="从「上传照片」一次选多张，按照片中的 GPS 坐标自动定位，为缺少位置的照片补选地点，再到公共地图上查看原图。">
+  <meta property="og:description" content="一次选多张 iPhone HEIC、HEIF 或其他旅行照片，按 GPS 自动定位。一起选入实况原片和配套短片，就能在地图上播放。">
   <meta property="og:url" content="https://travel-photo-atlas.pages.dev/guide/">
   <meta property="og:image" content="https://travel-photo-atlas.pages.dev/photos/kyoto-yasaka.jpg">
   <meta property="og:image:alt" content="京都黄昏时，游客沿着传统街道走向八坂塔">
@@ -25,7 +25,7 @@
     "@id": "https://travel-photo-atlas.pages.dev/guide/#article",
     "url": "https://travel-photo-atlas.pages.dev/guide/",
     "headline": "如何按拍摄地点整理旅行照片",
-    "description": "在公共旅行照片地图上批量上传照片，自动读取照片的 EXIF GPS，补充缺失的拍摄位置，按地点浏览整趟旅行。",
+    "description": "批量上传 iPhone HEIC、HEIF 和其他旅行照片，读取原片的 EXIF GPS，补充缺失的拍摄位置，在公共地图上按地点查看照片和播放实况短片。",
     "inLanguage": "zh-CN",
     "image": "https://travel-photo-atlas.pages.dev/photos/kyoto-yasaka.jpg",
     "about": { "@id": "https://travel-photo-atlas.pages.dev/#app" },
@@ -55,6 +55,7 @@
       <div class="reading">
         <nav class="contents" aria-label="指南目录">
           <a href="#public-album">批量上传照片</a>
+          <a href="#live">上传 iPhone 实况照片</a>
           <a href="#gps">按照片 GPS 定位</a>
           <a href="#manual">手动添加拍摄地点</a>
           <a href="#browse">回到地图找照片</a>
@@ -65,15 +66,23 @@
             <h2>怎样一次把多张旅行照片放到地图上？</h2>
             <p>在<a href="/">地图</a>或<a href="/#public">公共相册</a>里点「上传照片」。一批可以包含多个目的地，例如把京都和冰岛的照片一起选进来。</p>
             <ol>
-              <li>选择或拖入多张 JPEG、PNG 或 WebP 照片，每张原图最多 10 MiB。</li>
+              <li>选择或拖入多张 JPEG、PNG、WebP、HEIC 或 HEIF 照片，每张原图最多 10 MiB。iPhone 拍的 HEIC 可以直接与其他格式一起上传。</li>
               <li>核对每张照片的拍摄地点。含 EXIF GPS 的照片会自动定位。展开缺少位置的照片，为它选一个地点。</li>
               <li>确认本批照片可以公开，点上传按钮。上传成功后，在公共地图上点开对应地标，就能看到该地点的照片。</li>
             </ol>
-            <p>所有访客都能看拍摄地点、下载原图。原图可能保留 EXIF 中的精确坐标、时间和设备信息，请只选愿意分享的照片。</p>
+            <p>所有访客都能看拍摄地点、下载原图。原图可能保留 EXIF 中的精确坐标、时间和设备信息。地图会为 HEIC 和 HEIF 生成通用的 JPEG 预览，「下载原图」取得的仍是原来的照片文件。</p>
+          </section>
+          <section id="live">
+            <h2>怎样上传、播放 iPhone 实况照片？</h2>
+            <p>一张实况照片（Live Photo）包含静态照片和一段短视频。选择原始文件时，将同一张实况的两个文件一起放进上传窗口，例如 <code>IMG_0123.HEIC</code> 和 <code>IMG_0123.MOV</code>。只想分享静态画面时，选择照片文件即可。</p>
+            <p>在 iPhone 上，打开「照片」并选中要分享的实况，点共享按钮，选「导出未修改的原片」，把文件存到同一个文件夹。回到地图点「上传照片」，从「选取文件」一次选中导出的照片和视频。这样即使从系统图库直接上传时只收到静态画面，也能保留原声和动态。<a href="https://support.apple.com/zh-cn/111762">Apple 导出说明</a></p>
+            <p>系统优先按照片和视频中的 Apple 实况标识配对。如果标识缺失，同批各有且仅有一个同名照片和短片时也可以配对。配套视频支持 MOV、MP4，最长 8 秒，每段最多 20 MiB。地图读取静态照片的拍摄位置。</p>
+            <p>照片和视频可以分几次加进同一个上传窗口。看到「待配对视频」时，可继续添加对应照片，或展开照片并在「实况视频」里选择正确的短片。</p>
+            <p>上传前核对配对结果。确认公开意味着访客可以看照片、播放视频、听到录下的声音，并下载两个原始文件。在地图上打开标有「实况」的照片，点「播放实况」回看，也可点「下载实况原视频」保存短片。</p>
           </section>
           <section id="gps">
             <h2>用照片 GPS 自动整理同一地点的照片</h2>
-            <p>JPEG、PNG 和 WebP 原图都可能在 EXIF 中保留拍摄位置。地图逐张读取这些坐标，把照片归入附近 500 米内最近的已有地点。附近没有地标时，就在该坐标创建地点。</p>
+            <p>iPhone 的 HEIC、HEIF 和 JPEG、PNG、WebP 一样，都可能在 EXIF 中保留拍摄位置。地图逐张读取原片的坐标，把照片归入附近 500 米内最近的已有地点。附近没有地标时，就在该坐标创建地点。</p>
             <p>同一批里可以同时放入有定位和无定位的照片。例如，八坂塔街边拍的几张原图会自动归到附近地标，后来收到的一张无定位照片可以单独补选京都。</p>
           </section>
           <section id="manual">
@@ -84,7 +93,7 @@
           <section id="browse">
             <h2>在地图和照片库中找回原图</h2>
             <p>一批照片中只有部分上传成功时，已成功的照片会出现在公共地图上。在上传窗口重试失败的照片即可。</p>
-            <p>拖动地球，点亮着的地标，即可看到这个地点的照片缩略图。点一张缩略图打开原图，用左右方向键或滑动翻页。地标在地球背面时，可从右上角的旅行地点列表直接前往。</p>
+            <p>拖动地球，点亮着的地标，即可看到这个地点的照片缩略图。点一张缩略图查看大图，用左右方向键或滑动翻页。要保存拍摄时的文件，点「下载原图」。地标在地球背面时，可从右上角的旅行地点列表直接前往。</p>
             <p>记得地名或照片名时，也可以打开<a href="/#photos">照片库</a>直接搜索。地区筛选能缩小范围，例如只看欧洲旅途中的照片。</p>
           </section>
           <section id="storage">
