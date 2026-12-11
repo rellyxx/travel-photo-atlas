@@ -1,0 +1,90 @@
+.pm-import {
+  --pmi-bg: #17191d;
+  --pmi-input: #101217;
+  --pmi-line: #303540;
+  --pmi-soft: #959cab;
+  --pmi-ink: #eef1f6;
+  --pmi-accent: #52b2ff;
+  position: fixed;
+  inset: 0;
+  width: min(480px, calc(100vw - 32px));
+  max-width: none;
+  max-height: min(86vh, 800px);
+  max-height: min(86dvh, 800px);
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  color: var(--pmi-ink);
+  background: var(--pmi-bg);
+  border: 1px solid var(--pmi-line);
+  border-radius: 18px;
+  box-shadow: 0 24px 88px #0009;
+  color-scheme: dark;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1.55;
+  text-align: left;
+}
+.pm-import::backdrop { background: rgb(5 7 8 / 73%); backdrop-filter: blur(4px); }
+.pm-import *, .pm-import *::before, .pm-import *::after { box-sizing: border-box; }
+.pm-import [hidden] { display: none !important; }
+.pm-import button, .pm-import input, .pm-import select { font: inherit; letter-spacing: inherit; }
+.pm-import button { cursor: pointer; }
+.pm-import button:disabled { cursor: default; opacity: .46; }
+.pm-import :focus-visible { outline: 2px solid var(--pmi-accent); outline-offset: 3px; }
+.pm-import .pmi-form { display: flex; flex-direction: column; max-height: inherit; margin: 0; }
+.pm-import .pmi-head { display: flex; align-items: flex-start; justify-content: space-between; flex-shrink: 0; padding: 25px 26px 17px; }
+.pm-import h2 { margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -.04em; line-height: 1.3; }
+.pm-import .pmi-head p { margin: 6px 0 0; color: var(--pmi-soft); font-size: 13px; }
+.pm-import .pmi-icon-button {
+  display: grid; place-items: center; width: 32px; height: 32px; margin: -2px -4px 0 0;
+  padding: 0; color: var(--pmi-soft); border: none; background: transparent; border-radius: 7px;
+}
+.pm-import .pmi-icon-button svg { width: 18px; height: 18px; }
+.pm-import .pmi-icon-button:hover { color: var(--pmi-ink); background: #292c2d; }
+.pm-import .pmi-body { display: grid; min-height: 0; gap: 17px; padding: 2px 26px 22px; overflow: auto; overscroll-behavior: contain; }
+.pm-import .pmi-upload {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 98px;
+  padding: 15px; color: var(--pmi-ink); background: #1c2027; border: 1px dashed #434953; border-radius: 10px;
+  font-size: 14px; font-weight: 550;
+}
+.pm-import .pmi-upload svg { width: 23px; height: 23px; color: var(--pmi-accent); }
+.pm-import .pmi-upload:hover, .pm-import .pmi-upload.pmi-drag { border-color: var(--pmi-accent); background: #1a2634; }
+.pm-import .pmi-file-heading { display: flex; align-items: center; justify-content: space-between; color: var(--pmi-soft); font-size: 12px; }
+.pm-import .pmi-link { padding: 2px 0 2px 8px; background: none; border: none; color: var(--pmi-soft); text-decoration: underline; text-underline-offset: 3px; }
+.pm-import .pmi-link:hover { color: var(--pmi-ink); }
+.pm-import .pmi-files { display: flex; gap: 5px; list-style: none; margin: 6px 0 0; padding: 0; }
+.pm-import .pmi-files li {
+  display: grid; place-items: center; width: min(52px, 14%); aspect-ratio: 1; overflow: hidden;
+  border: 1px solid var(--pmi-line); border-radius: 5px; color: var(--pmi-soft); background: var(--pmi-input); font-size: 12px;
+}
+.pm-import .pmi-files img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.pm-import .pmi-field { display: block; min-width: 0; font-size: 13px; font-weight: 550; color: var(--pmi-ink); line-height: 1.5; }
+.pm-import .pmi-field small { margin-left: 3px; color: var(--pmi-soft); font-size: 11px; font-weight: 400; }
+.pm-import .pmi-field input, .pm-import .pmi-field select {
+  display: block; width: 100%; height: 41px; min-width: 0; margin: 6px 0 0; padding: 0 11px;
+  color: var(--pmi-ink); background: var(--pmi-input); border: 1px solid var(--pmi-line); border-radius: 7px;
+  font-size: 14px; font-weight: 400;
+}
+.pm-import .pmi-field input::placeholder { color: #818785; opacity: 1; }
+.pm-import .pmi-location { display: grid; gap: 13px; margin-top: -3px; }
+.pm-import .pmi-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pm-import .pmi-help { display: block; margin: 6px 0 0; font-size: 12px; font-weight: 400; line-height: 1.55; color: var(--pmi-soft); }
+.pm-import [data-gps-text] { margin-top: -10px; }
+.pm-import .pmi-status { margin: 0; font-size: 12px; line-height: 1.55; color: #eabca8; }
+.pm-import .pmi-consent { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.6; color: var(--pmi-ink); cursor: pointer; }
+.pm-import .pmi-consent input { flex: none; width: 16px; height: 16px; margin: 2px 0 0; accent-color: var(--pmi-accent); }
+.pm-import .pmi-foot { display: flex; justify-content: flex-end; gap: 10px; flex-shrink: 0; padding: 15px 26px 18px; border-top: 1px solid var(--pmi-line); }
+.pm-import .pmi-secondary, .pm-import .pmi-primary { min-height: 39px; padding: 0 17px; font-size: 14px; font-weight: 600; border-radius: 7px; }
+.pm-import .pmi-secondary { border: 1px solid var(--pmi-line); background: transparent; color: var(--pmi-ink); }
+.pm-import .pmi-primary { border: 1px solid transparent; background: var(--pmi-accent); color: #081726; }
+.pm-import .pmi-secondary:hover { background: #282b2b; }
+.pm-import .pmi-primary:not(:disabled):hover { background: #80c7ff; }
+@media (max-width: 480px) {
+  .pm-import { width: calc(100vw - 20px); max-height: 94vh; max-height: 94dvh; border-radius: 14px; }
+  .pm-import .pmi-head { padding: 20px 18px 15px; }
+  .pm-import .pmi-body { padding-inline: 18px; }
+  .pm-import .pmi-foot { padding: 13px 18px; }
+  .pm-import .pmi-field input, .pm-import .pmi-field select { font-size: 16px; }
+}

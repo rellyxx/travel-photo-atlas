@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0a0b0d">
+  <title>如何按拍摄地点整理旅行照片：照片 GPS 与手动标记指南 · Travel Photo Atlas</title>
+  <meta name="description" content="用 JPEG 的 EXIF GPS 或手动地点整理旅行照片。可以保存在本机，或不注册账号、把选定的照片投稿到所有人可浏览的公共地图相册。">
+  <link rel="canonical" href="https://travel-photo-atlas.pages.dev/guide/">
+  <link rel="icon" href="/atlas.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="guide.css">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="Travel Photo Atlas 旅行照片地图">
+  <meta property="og:title" content="如何按拍摄地点整理旅行照片">
+  <meta property="og:description" content="给带 GPS 的 JPEG 自动分组，为没有定位的照片指定地点，再从 3D 地球上翻开这一站的相册。">
+  <meta property="og:url" content="https://travel-photo-atlas.pages.dev/guide/">
+  <meta property="og:image" content="https://travel-photo-atlas.pages.dev/photos/kyoto-yasaka.jpg">
+  <meta property="og:image:alt" content="京都黄昏时，游客沿着传统街道走向八坂塔">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "TechArticle",
+    "@id": "https://travel-photo-atlas.pages.dev/guide/#article",
+    "url": "https://travel-photo-atlas.pages.dev/guide/",
+    "headline": "如何按拍摄地点整理旅行照片",
+    "description": "在旅行照片地图中读取照片 GPS、手动添加地点，按地点浏览和保存个人相册。",
+    "inLanguage": "zh-CN",
+    "image": "https://travel-photo-atlas.pages.dev/photos/kyoto-yasaka.jpg",
+    "about": { "@id": "https://travel-photo-atlas.pages.dev/#app" },
+    "isPartOf": { "@id": "https://travel-photo-atlas.pages.dev/#website" }
+  }
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <a href="/" class="brand"><img src="/atlas.svg" alt="" width="28" height="28"><span lang="en">Travel Photo Atlas</span></a>
+    <a href="/">打开照片地图 <span aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <article>
+      <header class="intro">
+        <div>
+          <p class="kicker">地图相册使用指南</p>
+          <h1>如何按拍摄地点整理旅行照片</h1>
+          <p class="lead">记得是京都，却想不起拍摄日期？把照片放到地图上，下次只要转到京都，点开地标就能重看那条街。</p>
+          <a href="/" class="action">在地图上看照片 <span aria-hidden="true">→</span></a>
+        </div>
+        <figure>
+          <img src="/photos/kyoto-yasaka.jpg" alt="黄昏的京都街道通向八坂塔，街头的行人穿着和服" width="1280" height="854">
+          <figcaption>京都 · 八坂塔 <span lang="en">35.01° N &nbsp; 135.77° E</span></figcaption>
+        </figure>
+      </header>
+      <div class="reading">
+        <nav class="contents" aria-label="指南目录">
+          <a href="#public-album">浏览与投稿公共相册</a>
+          <a href="#gps">导入带 GPS 的照片</a>
+          <a href="#manual">手动添加拍摄地点</a>
+          <a href="#browse">回到地图找照片</a>
+          <a href="#storage">保存个人相册</a>
+        </nav>
+        <div class="sections">
+          <section id="public-album">
+            <h2>怎样把一张照片发布到公共地图？</h2>
+            <p><a href="/#public">公共相册</a>对所有访客开放，可免注册浏览、按地区筛选和投稿。选择「查看公共地图」，就能在地球上点开一个拍摄地点，查看其他人分享的照片。公共地图按各地最新的拍摄日期连线，距离为相邻两地的直线距离。</p>
+            <ol>
+              <li>打开「公共相册」，点「发布到公共地图」。每次选择一张 JPEG、PNG 或 WebP 照片，原图大小上限为 10 MiB。</li>
+              <li>核对照片标题、拍摄日期和地点。带 GPS 的 JPEG 可以读取拍摄坐标，也可手动选择地点。</li>
+              <li>确认同意公开后再发布。所有人都可以查看地点并保存原图。原文件可能含有 EXIF 中的精确坐标等信息，请先检查想分享的文件。</li>
+            </ol>
+            <p>只想自己看时，请使用地图上的「导入照片」。本机相册里已经保存的照片会继续留在当前浏览器中。</p>
+          </section>
+          <section id="gps">
+            <h2>用照片 GPS 自动整理同一地点的照片</h2>
+            <p>有些相机会把拍摄位置写进 JPEG 文件的 EXIF 信息。使用保留了 GPS 坐标的原图，地图就能把附近拍摄的照片归到一起。</p>
+            <ol>
+              <li>打开照片地图，点「导入照片」，选择或拖入一批 JPEG。</li>
+              <li>在「照片地点」中选「使用照片 GPS」。相册会为每张照片寻找 500 米内最近的已有地点。附近没有地点时，会以经纬度建立一个新地点。</li>
+              <li>点「导入」。拍摄日期留空时，相册优先使用照片中的拍摄日期，其次使用文件日期。</li>
+            </ol>
+            <p>如果「使用照片 GPS」不可选，检查这批照片是否每张都带可读取的坐标。可以先导入带定位的 JPEG，再给剩余的照片指定地点。</p>
+          </section>
+          <section id="manual">
+            <h2>没有 GPS 的照片怎么添加地点？</h2>
+            <p>把同一地点的照片一起选中。如果目录里已有这个目的地，选择「加入已有地点」并选中它。也可以选「创建新地点」，填入地点名称、纬度和经度。</p>
+            <p>例如，给一组京都照片创建「京都」地点时，可填纬度 <strong>35.0116</strong>、经度 <strong>135.7681</strong>。这是京都的代表位置。想标出具体的拍摄点，可以改填那条街或观景台的坐标。保存后，这一批照片会归入你指定的地点。</p>
+          </section>
+          <section id="browse">
+            <h2>在地图和照片库中找回原图</h2>
+            <p>拖动地球，点亮着的地标，即可看到这个地点的照片缩略图。点一张缩略图打开原图，用左右方向键或滑动翻页。地标在地球背面时，可从右上角的旅行地点列表直接前往。</p>
+            <p>记得地名或照片名时，也可以打开<a href="/#photos">照片库</a>直接搜索。地区筛选能缩小范围，例如只看欧洲旅途中的照片。</p>
+          </section>
+          <section id="storage">
+            <h2>本机相册和公共相册分别保存在哪里？</h2>
+            <p>通过「导入照片」保存的照片、地点和日期仅存放在此设备、此网址的浏览器存储中。通过「发布到公共地图」确认发布的作品会保存到服务器，其他设备和浏览器也能查看。</p>
+            <p>用同一浏览器重新访问此网址即可接着浏览本机相册。换设备或换浏览器时，需要重新导入本机照片。清除本站数据会移除本机相册副本，已经公开的作品仍可在公共相册中查看。请另行保留原始照片。</p>
+          </section>
+        </div>
+      </div>
+    </article>
+  </main>
+  <footer>
+    <a href="/">返回旅行照片地图</a>
+    <a href="/promo/travel-photo-atlas.mp4">观看 32 秒演示</a>
+  </footer>
+</body>
+</html>

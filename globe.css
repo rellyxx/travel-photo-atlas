@@ -1,0 +1,81 @@
+.atlas-globe {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+.atlas-globe-canvas, .atlas-route-canvas, .atlas-globe-markers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.atlas-route-pulse {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.atlas-globe-surface {
+  position: absolute;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.atlas-globe-surface:focus-visible {
+  outline: 1px dashed #89c6ff;
+  outline-offset: 4px;
+}
+.atlas-globe-surface.is-dragging { cursor: grabbing; }
+.atlas-globe .atlas-place {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.atlas-place[hidden] { display: none; }
+.atlas-place:focus-visible { outline: 1px solid #7ecbff; }
+.atlas-place::before {
+  content: '';
+  position: absolute;
+  width: 3.5px;
+  height: 3.5px;
+  border-radius: 50%;
+  background: #e1f6ff;
+  box-shadow: 0 0 2px 1px #9bdeff, 0 0 5px 2px #329cfcab, 0 0 10px 3px #126add4d;
+}
+.atlas-place[aria-pressed="true"]::before, .atlas-place:hover::before {
+  background: white;
+  width: 5px;
+  height: 5px;
+  box-shadow: 0 0 3px 1px #aeebff, 0 0 8px 3px #39a7ffc4, 0 0 16px 5px #1678ed73;
+}
+.atlas-place-label {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  border-radius: 10px;
+  color: #eaf4ff;
+  background: #171a20ec;
+  font: 500 12px/1.4 "DM Sans", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+}
+.atlas-place:focus-visible .atlas-place-label, .atlas-place:hover .atlas-place-label { opacity: 1; }

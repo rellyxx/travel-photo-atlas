@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#0A0B0D">
+  <title>旅行照片地图｜在 3D 地球上按拍摄地点看照片 · Travel Photo Atlas</title>
+  <meta name="description" content="把旅行照片做成自己的 3D 地图相册。导入带 GPS 的 JPEG 即可按拍摄地点整理，没有定位的照片也能手动添加地点。转动地球，点开一站看原图。可保存在本机，也可免注册投稿到公共照片地图。">
+  <link rel="canonical" href="https://travel-photo-atlas.pages.dev/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="Travel Photo Atlas 旅行照片地图">
+  <meta property="og:title" content="旅行照片地图｜在 3D 地球上按拍摄地点看照片">
+  <meta property="og:description" content="转动地球，点开旅行中的一站看照片。支持 JPEG 的 GPS 坐标和手动标记地点，支持本机相册或免注册公开投稿。">
+  <meta property="og:url" content="https://travel-photo-atlas.pages.dev/">
+  <meta property="og:image" content="https://travel-photo-atlas.pages.dev/promo/cover.jpg">
+  <meta property="og:image:alt" content="旅行照片地图的蓝色地球旁叠放着京都街景、冰岛瀑布和瑞士山谷的照片">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://travel-photo-atlas.pages.dev/#website",
+        "url": "https://travel-photo-atlas.pages.dev/",
+        "name": "Travel Photo Atlas 旅行照片地图",
+        "alternateName": ["旅行照片地图", "Travel Photo Atlas"],
+        "inLanguage": "zh-CN"
+      },
+      {
+        "@type": "WebApplication",
+        "@id": "https://travel-photo-atlas.pages.dev/#app",
+        "name": "旅行照片地图",
+        "alternateName": "Travel Photo Atlas",
+        "url": "https://travel-photo-atlas.pages.dev/",
+        "description": "在 3D 地球上按拍摄地点浏览个人旅行照片。支持浏览所有人投稿的公共照片、免注册发布，也可在本机按 JPEG 的 GPS 坐标或手动地点建立个人相册。",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Web",
+        "browserRequirements": "启用 JavaScript，使用支持 IndexedDB 的浏览器保存个人相册。",
+        "inLanguage": "zh-CN",
+        "isAccessibleForFree": true,
+        "isPartOf": { "@id": "https://travel-photo-atlas.pages.dev/#website" }
+      }
+    ]
+  }
+  </script>
+  <link rel="icon" type="image/svg+xml" href="atlas.svg">
+  <link rel="preload" href="geo/world-mask.webp" as="image" type="image/webp">
+  <link rel="preload" href="geo/transport-mask.webp" as="image" type="image/webp">
+  <link rel="preload" href="fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="globe.css">
+  <link rel="stylesheet" href="detail.css">
+  <link rel="stylesheet" href="importer.css">
+  <noscript>
+    <style>
+      .world { min-height: 100vh; height: auto; padding: 32px; }
+      .world > :not(.wordmark):not(noscript) { display: none; }
+      .world .wordmark { display: block; position: static; clip-path: none; width: auto; height: auto; }
+      .world .wordmark h1 span[lang] { display: none; }
+      .world .wordmark .brand-zh { font-size: 30px; color: inherit; }
+    </style>
+  </noscript>
+</head>
+<body>
+  <main class="world" aria-label="旅行照片地图" aria-busy="true">
+    <canvas id="stars" aria-hidden="true"></canvas>
+    <div id="globe" aria-label="旅行地点地球仪"></div>
+    <header class="wordmark">
+      <h1><span lang="en">Travel</span> <span lang="en">Photo</span> <span lang="en">Atlas</span><span class="brand-zh">旅行照片地图</span></h1>
+    </header>
+    <noscript>
+      <section class="map-fallback" aria-label="使用旅行照片地图">
+        <p>在 3D 地球上按拍摄地点浏览旅行照片。启用 JavaScript 即可转动地球、导入照片和打开个人地图相册。</p>
+        <p><a href="/guide/">阅读照片地图使用指南</a> · <a href="/promo/travel-photo-atlas.mp4">观看 32 秒演示</a></p>
+      </section>
+    </noscript>
+    <nav class="map-nav" aria-label="浏览地图">
+      <a class="public-link" href="#public">公共相册</a>
+      <button id="trip-picker" class="trip-pill" aria-haspopup="dialog" aria-label="选择旅行地点"></button>
+    </nav>
+    <div id="docks" class="docks" data-tab="journey">
+      <div class="mobile-summary">
+        <button id="sheet-toggle" aria-expanded="false" aria-label="展开旅行信息"><span class="mobile-leg"><span id="mobile-route"></span><small id="mobile-status"></small></span><i data-icon="chevron"></i></button>
+        <button class="circle" data-library aria-label="照片库"><i data-icon="images"></i></button>
+        <button class="circle" data-import aria-label="导入照片"><i data-icon="plus"></i></button>
+      </div>
+      <div class="mobile-tabs" aria-label="旅行信息"><button data-tab="journey" aria-pressed="true">行程</button><button data-tab="collection" aria-pressed="false">相册</button></div>
+      <section class="journey-dock" aria-label="所选行程">
+        <div class="distance"><span id="leg-distance"></span><small id="leg-unit"></small></div>
+        <div id="leg-meta" class="meta"></div>
+        <div class="chart-block">
+          <div class="chart-head"><span>纬度轨迹</span><span id="chart-value"></span></div>
+          <svg id="journey-chart" viewBox="0 0 340 67" preserveAspectRatio="none" role="img" aria-label="按拍摄时间排列的地点纬度"></svg>
+          <div class="chart-axis"><span id="chart-start"></span><span id="chart-end"></span></div>
+        </div>
+        <div class="itinerary">
+          <button id="itinerary-toggle" class="itinerary-head" aria-expanded="false" aria-controls="stops"><span id="stops-label">行程节点</span><small class="tag" id="stop-count"></small><i data-icon="chevron"></i></button>
+          <div class="stop-list" id="stops"></div>
+        </div>
+      </section>
+      <section class="collection-dock" aria-label="相册概览">
+        <div class="stats-grid" id="stats"></div>
+        <div class="library-actions">
+          <button class="library-link" data-library><span>照片库</span><small class="tag" id="collection-name">示例相册</small><i data-icon="chevron-right"></i></button>
+          <button class="import-link" data-import><i data-icon="plus"></i>导入照片</button>
+        </div>
+      </section>
+    </div>
+    <div class="map-tools" aria-label="地球控制">
+      <button id="zoom-out" aria-label="缩小地球" title="缩小"><i data-icon="minus"></i></button>
+      <button id="zoom-in" aria-label="放大地球" title="放大"><i data-icon="plus"></i></button>
+      <button id="reset-view" aria-label="复位地球视角" title="复位视角"><i data-icon="reset"></i></button>
+      <a class="guide-link" href="/guide/" aria-label="照片地图使用指南" title="照片地图使用指南">使用指南</a>
+    </div>
+  </main>
+  <dialog class="picker panel" id="picker-dialog" aria-label="旅行地点">
+    <div class="panel-head"><h2>旅行地点</h2><button class="circle" data-dismiss aria-label="关闭地点选择"><i data-icon="x"></i></button></div>
+    <div id="picker-places" class="picker-places"></div>
+    <label class="route-setting"><input type="checkbox" id="routes-toggle" checked> <span id="routes-label">显示旅行连线</span></label>
+    <label class="route-setting"><input type="checkbox" id="transport-toggle" checked> 显示铁路与城市底图</label>
+  </dialog>
+  <dialog class="library panel" id="library-dialog" aria-labelledby="library-title">
+    <div class="panel-head"><div><h2 id="library-title">照片库</h2><p id="library-count"></p></div><button class="circle" data-dismiss aria-label="关闭照片库"><i data-icon="x"></i></button></div>
+    <div class="library-bar">
+      <label class="search"><i data-icon="search"></i><input type="search" id="photo-search" placeholder="搜索地点或照片" aria-label="搜索地点或照片"></label>
+      <select id="collection-switch" aria-label="选择相册"><option value="demo">示例相册</option><option value="public">公共相册</option><option value="personal">本机相册</option></select>
+      <button class="round-action" data-import><i data-icon="plus"></i>导入照片</button>
+    </div>
+    <div class="public-actions" id="public-actions" hidden>
+      <button class="round-action publish-action" id="publish-photo">发布到公共地图</button>
+      <button class="round-action" id="public-map">查看公共地图</button>
+      <span id="public-state" role="status"></span>
+      <button class="round-action" id="public-retry" hidden>重新加载</button>
+    </div>
+    <div id="region-filters" class="filters" aria-label="按地区筛选"></div>
+    <div id="photo-grid" class="photo-grid"></div>
+    <button class="round-action public-more" id="public-more" hidden>加载更多公开照片</button>
+    <div id="empty-search" class="empty" hidden><p>没有匹配的照片</p><button class="round-action" id="clear-search">清除筛选</button></div>
+  </dialog>
+  <dialog id="lightbox" class="lightbox panel" aria-label="照片查看器">
+    <div class="lightbox-top"><span id="lightbox-place"></span><div id="public-photo-tools" hidden><button class="round-action" id="locate-photo">在地图上查看</button><a id="download-public-photo" download>下载原图</a></div><button class="circle" data-dismiss aria-label="关闭照片"><i data-icon="x"></i></button></div>
+    <div class="lightbox-stage"><button id="photo-prev" class="viewer-arrow" aria-label="上一张照片"><i data-icon="chevron-left"></i></button><img id="lightbox-img" alt=""><button id="photo-next" class="viewer-arrow" aria-label="下一张照片"><i data-icon="chevron-right"></i></button></div>
+    <div class="lightbox-meta"><div><h2 id="lightbox-title"></h2><p id="lightbox-date"></p></div><span id="lightbox-index"></span></div>
+  </dialog>
+  <div class="notice" role="status" id="notice" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,322 @@
+// A ray/sphere intersection projects the equirectangular geography with a
+// perspective camera. It also gives the atmosphere a pixel-accurate horizon.
+const vertexShader = `#version 300 es
+in vec2 corner;
+void main() { gl_Position = vec4(corner, 0., 1.); }`;
+
+const fragmentShader = `#version 300 es
+precision highp float;
+uniform sampler2D geography;
+uniform sampler2D transport;
+uniform bool showTransport;
+uniform vec2 center;
+uniform float radius;
+uniform float focal;
+uniform float cameraDistance;
+uniform vec3 orientation;
+uniform float pixelRatio;
+out vec4 outColor;
+
+void main() {
+  vec2 disk = (gl_FragCoord.xy - center) / radius;
+  float lengthOnScreen = length(disk);
+  float distanceToRim = (lengthOnScreen - 1.) * radius / pixelRatio;
+  float scale = clamp(radius / pixelRatio / 330., .6, 2.);
+  if (distanceToRim > 120. * scale) discard;
+
+  vec3 halo = vec3(0.);
+  // The dark hemisphere has no halo. Deep inside the lit hemisphere its
+  // contribution is below one thousandth of an 8-bit color level.
+  if (disk.y > .055 * disk.x && distanceToRim > -120. * scale) {
+    vec2 radial = disk / max(lengthOnScreen, .00001);
+    float northLight = max(0., dot(radial, normalize(vec2(-.055, 1.))));
+    float arc = pow(northLight, 2.2);
+    float hot = pow(northLight, 6.);
+    float d = abs(distanceToRim);
+    bool exterior = distanceToRim > 0.;
+    float narrow = exp(-pow(d / (1.40 * sqrt(scale)), 2.));
+    float sheath = exp(-d / (exterior ? 6.5 : 3.7) / scale);
+    float blue = exp(-d / (exterior ? 23. : 8.4) / scale);
+    float farGlow = exp(-pow(d / (exterior ? 52. : 16.) / scale, 1.4));
+    halo = vec3(220. * (.12 + .88 * northLight * northLight), 180. * (.45 + .55 * northLight), 170.) * arc * narrow
+         + vec3(99. * northLight * northLight, 146. * (.25 + .75 * northLight), 138.) * sheath * arc
+         + vec3(4., 108., 166.) * blue * pow(northLight, 2.8)
+         + vec3(.0, 25., 99.) * farGlow * hot;
+    halo *= 1. - smoothstep(82. * scale, 120. * scale, distanceToRim);
+  }
+  float coverage = 1. - smoothstep(-.72, .72, distanceToRim * pixelRatio);
+  vec3 base = vec3(0.);
+  if (coverage > 0.) {
+    float t = focal * (cameraDistance - sqrt(max(0., 1. - dot(disk, disk))))
+                    / (focal * focal + dot(disk, disk));
+    vec3 n = vec3(disk * t, cameraDistance - focal * t);
+    float latitude = asin(clamp(n.y * orientation.x + n.z * orientation.y, -1., 1.));
+    float longitude = orientation.z + atan(n.x, n.z * orientation.x - n.y * orientation.y);
+    vec2 uv = vec2(longitude * .15915494309 + .5, .5 - latitude * .31830988618);
+    vec3 geo = texture(geography, uv).rgb;
+    float sun = smoothstep(-.93, .68, n.y + n.z * .13);
+    vec3 ocean = mix(vec3(11.,12.,14.), vec3(24.,27.,34.), sun);
+    vec3 land = mix(vec3(12.,13.,15.), vec3(38.,42.,53.), sun);
+    base = mix(ocean, land, geo.r);
+    // Use spherical coordinates for the cartographic graticule. max(fwidth)
+    // keeps its hairlines antialiased and attenuates them near the horizon.
+    vec2 gridDegrees = vec2(longitude * 1.90985932, latitude * 3.81971863);
+    vec2 gradient = max(fwidth(gridDegrees), vec2(.00001));
+    vec2 gridDist = abs(fract(gridDegrees + .5) - .5) / gradient;
+    float grid = (1. - smoothstep(.12, .85, min(gridDist.x, gridDist.y)))
+               * (1. - smoothstep(.025, .18, max(gradient.x, gradient.y)));
+    base += vec3(3.,4.,6.) * grid * (.35 + .65 * sun);
+    base += (geo.g * vec3(5.,6.,9.) + geo.b * vec3(-1.,1.,3.)) * (.25 + sun * .75);
+    if (showTransport) {
+      vec3 rail = texture(transport, uv).rgb;
+      base += rail.r * vec3(2., 15., 39.) + rail.b * vec3(4., 37., 95.) + rail.g * vec3(71., 139., 201.);
+    }
+  }
+
+  // Premultiplied output preserves the starfield under the transparent glow.
+  vec3 radiance = halo / 255.;
+  float atmosphereAlpha = clamp(max(radiance.r, max(radiance.g, radiance.b)), 0., 1.);
+  outColor = vec4(min(vec3(1.), base * coverage / 255. + radiance),
+                  coverage + (1. - coverage) * atmosphereAlpha);
+}`;
+
+function createShader(gl, type, source) {
+  const shader = gl.createShader(type);
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (gl.getShaderParameter(shader, gl.COMPILE_STATUS)) return shader;
+  const message = gl.getShaderInfoLog(shader);
+  gl.deleteShader(shader);
+  throw new Error(message);
+}
+
+function makeWebGLRenderer(canvas) {
+  const gl = canvas.getContext('webgl2', {
+    alpha: true, premultipliedAlpha: true, antialias: false, depth: false,
+    powerPreference: 'low-power'
+  });
+  if (!gl) return null;
+  const program = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, vertexShader], [gl.FRAGMENT_SHADER, fragmentShader]]) {
+    const shader = createShader(gl, type, source);
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const location = gl.getAttribLocation(program, 'corner');
+  gl.enableVertexAttribArray(location);
+  gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
+  const uniforms = Object.fromEntries(['center', 'radius', 'focal', 'cameraDistance', 'orientation', 'pixelRatio', 'showTransport']
+    .map(name => [name, gl.getUniformLocation(program, name)]));
+  const textures = ['geography','transport'].map((name, index) => {
+    gl.activeTexture(gl.TEXTURE0 + index);
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.uniform1i(gl.getUniformLocation(program, name), index);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+    return texture;
+  });
+  const maxSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+  return {
+    setTexture(index,image) {
+      let source = image;
+      if (Math.max(image.naturalWidth,image.naturalHeight) > maxSize) {
+        const small = document.createElement('canvas');
+        const scale = maxSize / Math.max(image.naturalWidth,image.naturalHeight);
+        small.width = Math.max(1,Math.floor(image.naturalWidth * scale));
+        small.height = Math.max(1,Math.floor(image.naturalHeight * scale));
+        small.getContext('2d').drawImage(image,0,0,small.width,small.height);
+        source = small;
+      }
+      gl.activeTexture(gl.TEXTURE0 + index);
+      gl.bindTexture(gl.TEXTURE_2D,textures[index]);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, source);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    },
+    render(view, dpr) {
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      const { cx, cy, radius, focal, distance, lon, cosLat, sinLat } = view;
+      const centerX = cx * dpr, centerY = canvas.height - cy * dpr;
+      const halo = 120 * Math.max(.6, Math.min(2, radius / 330));
+      const extent = (radius + halo) * dpr;
+      // The southern edge only needs the globe's antialiased rim, or the
+      // southernmost point reached by the slightly tilted light on tiny globes.
+      const left = Math.floor(centerX - extent);
+      const bottom = Math.floor(centerY - Math.max(radius * dpr + 1, .055 * extent));
+      gl.enable(gl.SCISSOR_TEST);
+      gl.scissor(left, bottom, Math.ceil(centerX + extent) - left, Math.ceil(centerY + extent) - bottom);
+      gl.uniform2f(uniforms.center, centerX, centerY);
+      gl.uniform1i(uniforms.showTransport, view.transport ? 1 : 0);
+      gl.uniform1f(uniforms.radius, radius * dpr);
+      gl.uniform1f(uniforms.focal, focal);
+      gl.uniform1f(uniforms.cameraDistance, distance);
+      gl.uniform1f(uniforms.pixelRatio, dpr);
+      gl.uniform3f(uniforms.orientation, cosLat, sinLat, lon);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      gl.disable(gl.SCISSOR_TEST);
+    },
+    destroy() {
+      textures.forEach(texture => gl.deleteTexture(texture));
+      gl.deleteBuffer(buffer);
+      gl.deleteProgram(program);
+    }
+  };
+}
+
+// CPU renderer for browsers with WebGL disabled. The projection and geographic
+// texture are shared with the shader, keeping destinations attached to the map.
+function makeCanvasRenderer(canvas) {
+  const ctx = canvas.getContext('2d');
+  const scratch = document.createElement('canvas');
+  const staging = scratch.getContext('2d');
+  let map, transport, image;
+  return {
+    setTexture(index,image) {
+      const data = document.createElement('canvas');
+      data.width = 2048;
+      data.height = 1024;
+      const context = data.getContext('2d', { willReadFrequently: true });
+      context.drawImage(image, 0, 0, data.width, data.height);
+      const pixels = context.getImageData(0, 0, data.width, data.height).data;
+      if (index === 0) map = pixels; else transport = pixels;
+    },
+    render(view, dpr) {
+      const { cx, cy, radius, focal, distance, lon, cosLat, sinLat } = view;
+      const margin = Math.min(110, radius * .3), extent = radius + margin;
+      const size = Math.max(2, Math.min(view.moving ? 320 : 680, Math.round(extent * 2)));
+      if (image?.width !== size) {
+        scratch.width = scratch.height = size;
+        image = staging.createImageData(size, size);
+      } else image.data.fill(0);
+      const dx = extent * 2 / size, step = dx / radius, start = (-extent + dx / 2) / radius;
+      const scale = Math.max(.6, Math.min(2, radius / 330));
+      const innerRim = (1 - margin / radius) ** 2, outerRim = (1 + margin / radius) ** 2;
+      for (let row = 0, pos = 0; row < size; row++) {
+        const y = -(start + step * row);
+        for (let col = 0; col < size; col++, pos += 4) {
+          const x = start + step * col;
+          const r2 = x * x + y * y, outer = r2 > 1;
+          const northLight = y - .055 * x;
+          if (outer && (northLight <= 0 || r2 >= outerRim)) continue;
+          let red = 0, green = 0, blue = 0;
+          if (!outer) {
+            const t = focal * (distance - Math.sqrt(1 - r2)) / (focal * focal + r2);
+            const z = distance - focal * t, north = y * t;
+            const sun = Math.max(0, Math.min(1, (north + z * .13 + .93) / 1.61));
+            const illumination = sun * sun * (3 - 2 * sun);
+            let land = 0, edge = 0, rail = 0, hub = 0, glow = 0, grid = 0;
+            if (map) {
+              const u = (lon + Math.atan2(x * t, z * cosLat - north * sinLat)) / (2 * Math.PI) + .5;
+              const v = .5 - Math.asin(Math.min(1, Math.max(-1, north * cosLat + z * sinLat))) / Math.PI;
+              const index = (Math.min(1023, Math.floor(v * 1024)) * 2048 + (Math.floor(u * 2048) & 2047)) * 4;
+              const meridian = Math.abs((u * 12 + .5) % 1 - .5);
+              const parallel = Math.abs((v * 12 + .5) % 1 - .5);
+              grid = Math.max(0, 1 - Math.min(meridian, parallel) * radius * .45) * illumination;
+              land = map[index] / 255;
+              if (view.transport && transport) {
+                rail = transport[index] / 255;
+                hub = transport[index + 1] / 255;
+                glow = transport[index + 2] / 255;
+              }
+              edge = map[index + 1] / 255 * illumination;
+            }
+            red = 10 + 2 * land + illumination * (13 + 13 * land) + 5 * edge + 3 * grid + 2 * rail + 71 * hub + 4 * glow;
+            green = 11 + 2 * land + illumination * (15 + 14 * land) + 6 * edge + 4 * grid + 15 * rail + 139 * hub + 37 * glow;
+            blue = 13 + 2 * land + illumination * (20 + 18 * land) + 9 * edge + 6 * grid + 39 * rail + 201 * hub + 95 * glow;
+          }
+          let alpha = 1;
+          if (r2 > innerRim && northLight > 0) {
+            const rho = Math.sqrt(r2), rim = (rho - 1) * radius;
+            const light = northLight / Math.max(.001, rho * 1.0015);
+            if (outer && light < .02) continue;
+            const d = Math.abs(rim) / scale;
+            const arc = light ** 2.2;
+            const narrow = Math.exp(-((d / 1.4) ** 2)) * arc;
+            const sheath = Math.exp(-d / (outer ? 6.5 : 3.7)) * arc;
+            const glow = Math.exp(-d / (outer ? 23 : 8.4)) * light ** 2.8;
+            const haze = Math.exp(-((d / (outer ? 52 : 16)) ** 1.4)) * light ** 6;
+            red += 220 * (.12 + .88 * light * light) * narrow + 99 * light * light * sheath + 4 * glow;
+            green += 180 * (.45 + .55 * light) * narrow + 146 * (.25 + .75 * light) * sheath + 108 * glow + 25 * haze;
+            blue += 170 * narrow + 138 * sheath + 166 * glow + 99 * haze;
+            if (outer) {
+              const fade = Math.min(1, (margin - rim) / (margin * .28));
+              const edge = fade * fade * (3 - 2 * fade);
+              red *= edge; green *= edge; blue *= edge;
+              alpha = Math.min(1, Math.max(red, green, blue) / 255);
+            }
+          }
+          if (alpha < .001) continue;
+          image.data[pos] = red / alpha;
+          image.data[pos+1] = green / alpha;
+          image.data[pos+2] = blue / alpha;
+          image.data[pos+3] = alpha * 255;
+        }
+      }
+      staging.putImageData(image, 0, 0);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
+      ctx.drawImage(scratch, cx - extent, cy - extent, extent * 2, extent * 2);
+    },
+    destroy() { map = transport = null; }
+  };
+}
+
+export function createEarthRenderer(container, invalidate, signal) {
+  let canvas = document.createElement('canvas');
+  canvas.className = 'atlas-globe-canvas';
+  canvas.setAttribute('aria-hidden', 'true');
+  container.prepend(canvas);
+  let renderer;
+  try { renderer = makeWebGLRenderer(canvas); } catch (error) { console.warn('WebGL globe:', error); }
+  const images = [new Image(), new Image()];
+  function fallback() {
+    const fresh = canvas.cloneNode();
+    canvas.replaceWith(fresh);
+    canvas = fresh;
+    renderer = makeCanvasRenderer(canvas);
+    canvas.dataset.renderer = 'canvas2d';
+    images.forEach((image,index) => { if (image.naturalWidth) renderer.setTexture(index,image); });
+    invalidate();
+  }
+  if (renderer) {
+    canvas.dataset.renderer = 'webgl2';
+    canvas.addEventListener('webglcontextlost', fallback, { once: true, signal });
+  } else fallback();
+  images.forEach((image,index) => {
+    image.onload = () => {
+      if (signal.aborted) return;
+      renderer.setTexture(index,image);
+      invalidate();
+    };
+    image.src = new URL(index === 0 ? './world-mask.webp' : './transport-mask.webp', import.meta.url).href;
+  });
+  return {
+    render(view) {
+      // Keep high-density displays sharp at rest. Overlays have their own
+      // backing stores, so pointer targets and labels stay at native scale.
+      const dpr = view.moving ? Math.min(view.dpr, 1) : view.dpr;
+      const w = Math.round(view.width * dpr), h = Math.round(view.height * dpr);
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      renderer.render(view, dpr);
+    },
+    destroy() {
+      images.forEach(image => image.onload = null);
+      renderer.destroy();
+      canvas.remove();
+    }
+  };
+}

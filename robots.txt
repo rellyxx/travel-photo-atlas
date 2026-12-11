@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://travel-photo-atlas.pages.dev/sitemap.xml
