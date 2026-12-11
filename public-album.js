@@ -25,7 +25,10 @@ function readPhoto(row) {
 
 export async function fetchPublicPhotos(cursor) {
   const url = new URL('/api/photos', location.origin);
-  if (cursor) url.searchParams.set('cursor', cursor);
+  if (cursor) {
+    url.searchParams.set('cursor', cursor);
+    url.searchParams.set('limit', '256');
+  }
   const response = await fetch(url, { headers: { Accept: 'application/json' }, cache: 'no-store' });
   if (!response.ok) throw new Error('公共相册暂时无法连接');
   const page = await response.json();
@@ -64,11 +67,10 @@ export async function publishPhoto({file,thumbnail,title,date,place,requestId}) 
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    if (response.status === 429) throw new Error('投稿较频繁，请稍后再试。');
-    if (response.status === 507) throw new Error('公共相册已达到存储上限，请稍后再试或保存到本机。');
-    if (response.status === 413) throw new Error('照片过大，请选择 10 MiB 以内的文件。');
-    if (response.status === 415) throw new Error('请选择 JPEG、PNG 或 WebP 格式的照片。');
-    throw new Error(typeof data.error === 'string' ? data.error : '公开发布失败，请稍后重试。');
+    const message = typeof data.error === 'string' ? data.error : '上传失败，请稍后重试。';
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
   }
   const photo = readPhoto(data.photo || data);
   if (!photo) throw new Error('请刷新公共相册，核对作品是否已发布。');

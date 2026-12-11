@@ -5,13 +5,13 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#0A0B0D">
   <title>旅行照片地图｜在 3D 地球上按拍摄地点看照片 · Travel Photo Atlas</title>
-  <meta name="description" content="把旅行照片做成自己的 3D 地图相册。导入带 GPS 的 JPEG 即可按拍摄地点整理，没有定位的照片也能手动添加地点。转动地球，点开一站看原图。可保存在本机，也可免注册投稿到公共照片地图。">
+  <meta name="description" content="把一趟旅行的照片批量上传到公共照片地图。在 3D 地球上按拍摄地点浏览原图，含 EXIF GPS 的照片自动定位，同批没有定位的照片可以逐张补选地点。无需注册。">
   <link rel="canonical" href="https://travel-photo-atlas.pages.dev/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="Travel Photo Atlas 旅行照片地图">
   <meta property="og:title" content="旅行照片地图｜在 3D 地球上按拍摄地点看照片">
-  <meta property="og:description" content="转动地球，点开旅行中的一站看照片。支持 JPEG 的 GPS 坐标和手动标记地点，支持本机相册或免注册公开投稿。">
+  <meta property="og:description" content="一次选多张旅行照片，按各自拍摄地点放上公共地图。转动地球，点开一站就能看到大家分享的原图。">
   <meta property="og:url" content="https://travel-photo-atlas.pages.dev/">
   <meta property="og:image" content="https://travel-photo-atlas.pages.dev/promo/cover.jpg">
   <meta property="og:image:alt" content="旅行照片地图的蓝色地球旁叠放着京都街景、冰岛瀑布和瑞士山谷的照片">
@@ -34,10 +34,10 @@
         "name": "旅行照片地图",
         "alternateName": "Travel Photo Atlas",
         "url": "https://travel-photo-atlas.pages.dev/",
-        "description": "在 3D 地球上按拍摄地点浏览个人旅行照片。支持浏览所有人投稿的公共照片、免注册发布，也可在本机按 JPEG 的 GPS 坐标或手动地点建立个人相册。",
+        "description": "无需注册即可批量上传旅行照片到公共地图。应用逐张读取 JPEG、PNG 和 WebP 中保存的 EXIF GPS，为缺少坐标的照片提供手动选点，并在 3D 地球上按拍摄地点展示原图。",
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "Web",
-        "browserRequirements": "启用 JavaScript，使用支持 IndexedDB 的浏览器保存个人相册。",
+        "browserRequirements": "启用 JavaScript。",
         "inLanguage": "zh-CN",
         "isAccessibleForFree": true,
         "isPartOf": { "@id": "https://travel-photo-atlas.pages.dev/#website" }
@@ -72,7 +72,7 @@
     </header>
     <noscript>
       <section class="map-fallback" aria-label="使用旅行照片地图">
-        <p>在 3D 地球上按拍摄地点浏览旅行照片。启用 JavaScript 即可转动地球、导入照片和打开个人地图相册。</p>
+        <p>在 3D 地球上按拍摄地点浏览旅行照片。启用 JavaScript 即可转动地球、批量上传照片和浏览公共相册。</p>
         <p><a href="/guide/">阅读照片地图使用指南</a> · <a href="/promo/travel-photo-atlas.mp4">观看 32 秒演示</a></p>
       </section>
     </noscript>
@@ -84,7 +84,7 @@
       <div class="mobile-summary">
         <button id="sheet-toggle" aria-expanded="false" aria-label="展开旅行信息"><span class="mobile-leg"><span id="mobile-route"></span><small id="mobile-status"></small></span><i data-icon="chevron"></i></button>
         <button class="circle" data-library aria-label="照片库"><i data-icon="images"></i></button>
-        <button class="circle" data-import aria-label="导入照片"><i data-icon="plus"></i></button>
+        <button class="round-action mobile-upload" data-upload><i data-icon="plus"></i>上传照片</button>
       </div>
       <div class="mobile-tabs" aria-label="旅行信息"><button data-tab="journey" aria-pressed="true">行程</button><button data-tab="collection" aria-pressed="false">相册</button></div>
       <section class="journey-dock" aria-label="所选行程">
@@ -104,7 +104,7 @@
         <div class="stats-grid" id="stats"></div>
         <div class="library-actions">
           <button class="library-link" data-library><span>照片库</span><small class="tag" id="collection-name">示例相册</small><i data-icon="chevron-right"></i></button>
-          <button class="import-link" data-import><i data-icon="plus"></i>导入照片</button>
+          <button class="import-link" data-upload><i data-icon="plus"></i>上传照片</button>
         </div>
       </section>
     </div>
@@ -126,10 +126,9 @@
     <div class="library-bar">
       <label class="search"><i data-icon="search"></i><input type="search" id="photo-search" placeholder="搜索地点或照片" aria-label="搜索地点或照片"></label>
       <select id="collection-switch" aria-label="选择相册"><option value="demo">示例相册</option><option value="public">公共相册</option><option value="personal">本机相册</option></select>
-      <button class="round-action" data-import><i data-icon="plus"></i>导入照片</button>
+      <button class="round-action" data-upload><i data-icon="plus"></i>上传照片</button>
     </div>
     <div class="public-actions" id="public-actions" hidden>
-      <button class="round-action publish-action" id="publish-photo">发布到公共地图</button>
       <button class="round-action" id="public-map">查看公共地图</button>
       <span id="public-state" role="status"></span>
       <button class="round-action" id="public-retry" hidden>重新加载</button>

@@ -121,10 +121,12 @@ function sqlLimit(env,key,fallback) {
 async function list(url,db) {
   const cursor=url.searchParams.get('cursor');
   if (cursor && (!/^\d{1,16}$/.test(cursor) || !Number.isSafeInteger(Number(cursor)))) throw new Problem(400,'分页游标无效');
+  const requested=Number(url.searchParams.get('limit'));
+  const limit=Number.isSafeInteger(requested) && requested>0 ? Math.min(requested,256) : PAGE_SIZE;
   const {results}=await db.prepare('SELECT '+PUBLIC_COLUMNS+" FROM photos WHERE state='ready' AND seq<? ORDER BY seq DESC LIMIT ?")
-    .bind(cursor ? Number(cursor) : Number.MAX_SAFE_INTEGER, PAGE_SIZE+1).all();
-  const rows=results.slice(0,PAGE_SIZE);
-  return json({photos:rows.map(entry),nextCursor:results.length>PAGE_SIZE ? String(rows.at(-1).seq) : null});
+    .bind(cursor ? Number(cursor) : Number.MAX_SAFE_INTEGER, limit+1).all();
+  const rows=results.slice(0,limit);
+  return json({photos:rows.map(entry),nextCursor:results.length>limit ? String(rows.at(-1).seq) : null});
 }
 async function serve(request,env,id,thumb) {
   const row=await env.ALBUM.prepare("SELECT has_thumb FROM photos WHERE id=? AND state='ready'").bind(id).first();

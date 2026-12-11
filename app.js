@@ -54,6 +54,7 @@ let stopsExpanded = false, lastAnchor = null, filteredPhotos = [], viewerItems =
 let noticeTimer;
 let publicRows = new Map(), publicPlaces = [], publicCursor = '', publicError = '';
 let publicLoading = false, publicRequest = 0, userChoseCollection = false;
+let inFlightUploads = null;
 const collectionNames = {demo:'示例相册',personal:'我的相册',public:'公共相册'};
 const library = $('library-dialog'), picker = $('picker-dialog'), lightbox = $('lightbox');
 const detail = createPlaceDetail({
@@ -164,7 +165,7 @@ function choose(id,{focus=false,showCard=false}={}) {
     detail.open(place,previousPlace(place),same ? lastAnchor : null);
   }
 }
-function refresh(saved,focusId) {
+function refresh(saved,focusId,preserveSelection=false) {
   savedPlaces=saved;
   libraryIndex=null;
   const list=collection==='public' ? publicPlaces : collection==='personal' ? saved : demoPlaces;
@@ -175,8 +176,9 @@ function refresh(saved,focusId) {
   $('stops-label').textContent=collection==='public'?'拍摄地点':'行程节点';
   $('routes-label').textContent=collection==='public'?'按拍摄日期连接地点':'显示旅行连线';
   places=[...list].filter(p=>p.photos?.length).sort((a,b)=>latestFirst(b,a));
-  const place=places.find(p=>p.id===focusId) || places.at(-1);
-  detail.close();
+  const preferred = focusId || (preserveSelection ? selectedId : '');
+  const place=places.find(p=>p.id===preferred) || places.at(-1);
+  if (!preserveSelection || place?.id!==selectedId) detail.close();
   selectedId=place?.id || '';
   globe.setPlaces(places,selectedId);
   document.querySelector('.chart-block').hidden=!place;
@@ -252,7 +254,6 @@ function renderPublicControls() {
   $('public-more').disabled=publicLoading;
   $('public-retry').hidden=!publicError;
   $('public-map').disabled=!places.length;
-  $('library-dialog').querySelector('[data-import]').hidden=active;
   $('public-state').textContent=publicLoading ? '正在读取公共照片…' :
     publicError || (!publicRows.size ? '公共地图上还没有照片。发布第一张，所有访客都能看到。' :
     publicCursor ? '已加载 '+publicRows.size+' 张公开照片，可继续加载。' : '任何人均可查看公开照片和拍摄地点。');
@@ -260,33 +261,55 @@ function renderPublicControls() {
 async function loadPublicPage(append=false) {
   if (append && (!publicCursor || publicLoading)) return;
   const request=++publicRequest;
-  const cursor=append ? publicCursor : '';
+  const uploads = new Map();
+  inFlightUploads = uploads;
+  const rows = append ? new Map(publicRows) : new Map();
+  let cursor = append ? publicCursor : '';
+  let received = false;
+  let displayed = false;
   publicLoading=true; publicError=''; renderPublicControls();
-  try {
-    const result=await fetchPublicPhotos(cursor);
-    if(request!==publicRequest) return;
-    const previousTiles=append && collection==='public' && library.open ? paintedPhotos : 0;
-    const previousScroll=library.scrollTop;
-    const rows=append ? publicRows : new Map();
-    for(const photo of result.photos) rows.set(photo.id,photo);
-    publicRows=rows;
-    publicCursor=result.nextCursor;
-    publicPlaces=groupPublicPlaces(rows.values());
-    if(collection==='public') {
-      refresh(savedPlaces);
-      if(previousTiles) {
-        const target=Math.min(previousTiles+36, filteredPhotos.length);
-        while(paintedPhotos<target) appendPhotoTiles();
-        library.scrollTop=previousScroll;
-      }
+
+  function updateMap() {
+    // Uploads can finish while this snapshot is in flight. Keep their markers
+    // even if the snapshot was taken before the server committed that batch.
+    publicRows = new Map([...rows, ...uploads]);
+    publicPlaces = groupPublicPlaces(publicRows.values());
+    publicCursor = cursor;
+    if (!userChoseCollection && publicRows.size && !detail.isOpen() && !picker.open && !lightbox.open) {
+      collection='public';
     }
+    if (collection!=='public') return;
+    const previousTiles = library.open ? paintedPhotos : 0;
+    const scroll = library.scrollTop;
+    refresh(savedPlaces, undefined, true);
+    while (paintedPhotos<Math.min(previousTiles,filteredPhotos.length)) appendPhotoTiles();
+    if (library.open) library.scrollTop=scroll;
+  }
+  try {
+    // Paint the first page promptly, then complete the map using metadata only.
+    // A batch can span API pages; do not require a gallery click to see its pins.
+    do {
+      const result=await fetchPublicPhotos(cursor);
+      if(request!==publicRequest) return;
+      for (const photo of result.photos) rows.set(photo.id,photo);
+      cursor=result.nextCursor;
+      received=true;
+      displayed=!cursor || !publicRows.size;
+      if (displayed) updateMap();
+    } while(cursor);
   } catch {
     if(request!==publicRequest) return;
-    publicError='公共相册暂时无法读取，可重试或切换到示例相册。';
+    if(received && !displayed) updateMap();
+    publicError='公共相册暂时无法完整读取，请重试。';
   } finally {
-    if(request===publicRequest) {publicLoading=false; renderPublicControls();}
+    if(request===publicRequest) {
+      inFlightUploads=null;
+      publicLoading=false;
+      renderPublicControls();
+    }
   }
 }
+
 function switchCollection(next,focusId) {
   userChoseCollection=true;
   collection=next;
@@ -392,37 +415,37 @@ document.querySelector('.public-link').addEventListener('click', e=>{
 $('public-retry').onclick=()=>loadPublicPage();
 $('public-more').onclick=()=>loadPublicPage(true);
 $('public-map').onclick=()=>{ library.close(); if(places.length) choose(selectedId,{focus:true}); };
-async function launchImport(isPublic) {
+function showUploadedPhotos(photos) {
+  if (!photos.length) return;
+  for (const photo of photos) {
+    publicRows.set(photo.id, photo);
+    if (inFlightUploads) inFlightUploads.set(photo.id, photo);
+  }
+  publicPlaces = groupPublicPlaces(publicRows.values());
+  const lastId = photos.at(-1).id;
+  const target = publicPlaces.find(place => place.photos.some(photo => photo.id === lastId));
+  if (library.open) library.close();
+  setSheet(false);
+  switchCollection('public', target?.id);
+  showNotice('已将 ' + photos.length + ' 张照片标在公共地图上');
+}
+
+async function openUploader() {
   let openImport;
   try {
     ({openImport} = await import('./importer.js'));
   } catch {
-    showNotice('导入工具加载失败，请重试');
+    showNotice('上传工具加载失败，请重试');
     return;
   }
-  const source=isPublic ? publicPlaces : savedPlaces;
-  const catalog=[...new Map([...demoPlaces,...source].map(p=>[p.id,p])).values()];
-  if(isPublic) {
-    openImport({places:catalog,onPublish:publishPhoto,onPublished:photo=>{
-      ++publicRequest; publicLoading=false; publicError='';
-      publicRows.set(photo.id,photo);
-      publicPlaces=groupPublicPlaces(publicRows.values());
-      const target=publicPlaces.find(p=>p.photos.some(item=>item.id===photo.id));
-      if(library.open) library.close();
-      switchCollection('public',target?.id);
-      showNotice('照片已发布，所有访客都能在公共地图查看。');
-    }});
-  } else {
-    openImport({places:catalog,onSave:(saved,id)=>{
-      if(library.open) library.close();
-      savedPlaces=saved;
-      switchCollection('personal',id);
-      showNotice('照片已保存到本机相册');
-    }});
+  const catalog = new Map();
+  for (const place of [...demoPlaces, ...publicPlaces]) {
+    const key = JSON.stringify([place.name, place.country, place.lat, place.lon]);
+    catalog.set(key, place);
   }
+  openImport({places:[...catalog.values()], onPublish:publishPhoto, onPublished:showUploadedPhotos});
 }
-document.querySelectorAll('[data-import]').forEach(button=>button.onclick=()=>launchImport(false));
-$('publish-photo').onclick=()=>launchImport(true);
+document.querySelectorAll('[data-upload]').forEach(button => button.onclick=openUploader);
 $('region-filters').onclick=e=>{
   const btn=e.target.closest('[data-region]');
   if(btn) { selectedRegion=btn.dataset.region; renderLibrary(); }
@@ -469,22 +492,10 @@ refresh([]);
 document.querySelector('.world').setAttribute('aria-busy','false');
 if(location.hash==='#public') showPublicLibrary();
 else if(location.hash==='#photos') showLibrary();
-loadSavedPlaces().catch(()=>{
-  showNotice('无法读取本机相册，请检查浏览器存储权限');
-  return [];
-}).then(async saved=>{
+// Historical albums remain available in the collection picker, independent of the public map.
+loadSavedPlaces().then(saved => {
   savedPlaces=saved;
-  if(saved.length && !userChoseCollection) {
-    collection='personal';
-    refresh(saved,saved[0].id);
-    return;
-  }
   renderCounts();
-  if(userChoseCollection) return;
-  // The interactive sample is ready while the shared collection is loading.
-  await loadPublicPage();
-  if(publicRows.size && !userChoseCollection && !detail.isOpen() && !picker.open && !lightbox.open) {
-    collection='public';
-    refresh(savedPlaces);
-  }
-});
+}).catch(()=>showNotice('无法读取历史本机相册'));
+
+if (location.hash!=='#public') void loadPublicPage();

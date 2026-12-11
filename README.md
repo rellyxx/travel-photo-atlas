@@ -2,21 +2,21 @@
 
 把旅行照片放在可旋转的 3D 地球上。拖动到京都，点亮的地标会展开八坂塔的暮色；换成自己的照片，就能按拍摄地点重走一趟旅行。
 
-Travel Photo Atlas is an open-source photo map with a shared public globe and a separate local album. Anyone can publish geotagged travel photos without an account, explore other places, or keep a collection in their own browser.
+Travel Photo Atlas is an open-source public photo map. Upload a batch of travel photos without an account and explore them by location on a 3D globe. JPEG, PNG and WebP photos with EXIF GPS coordinates are placed automatically. You can also choose a location for individual photos.
 
-[打开照片地图](https://travel-photo-atlas.pages.dev/) · [导入与使用指南](https://travel-photo-atlas.pages.dev/guide/) · [观看 32 秒宣传片](https://travel-photo-atlas.pages.dev/promo/travel-photo-atlas.mp4)
+[打开照片地图](https://travel-photo-atlas.pages.dev/) · [批量上传与定位指南](https://travel-photo-atlas.pages.dev/guide/) · [观看 32 秒宣传片](https://travel-photo-atlas.pages.dev/promo/travel-photo-atlas.mp4)
 
 [![旅行照片地图的蓝色地球与京都、冰岛、瑞士旅行照片](promo/cover.jpg)](https://travel-photo-atlas.pages.dev/)
 
 ## 把自己的照片放上地图
 
-1. 打开「导入照片」，选取这次旅行的照片。若这批照片都是带 GPS 的 JPEG，选择「使用照片 GPS」，应用会把照片归入 500 米内最近的已有地点，或按坐标创建地点。
-2. 照片没有定位时，选择已有目的地，或输入地点名和经纬度。保存后，转动地球、点击地标即可翻看该地点的原图。也可以打开右上角地点选择器，直接跳到地球另一侧。
-3. 在照片库按地区筛选，或搜索地点和照片名称。手机上可双指缩放地球，轻点底部地点名展开行程，在大图中左右滑动翻页。
+1. 在地图或照片库点「上传照片」，一次选择或拖入多张照片。含标准 EXIF GPS 的 JPEG、PNG 和 WebP 会逐张定位到附近 500 米内最近的已有地点，或按坐标创建新地点。
+2. 对同批缺少定位的照片，分别选择已有目的地或输入地点名和经纬度。如果其余待补的照片都拍在同一处，可以把地点一起应用给它们。
+3. 核对地点并确认公开后上传。上传成功的照片会按地点显示在公共地图上。转动地球，点开地标即可查看原图，也可以在照片库按地区筛选或搜索。
 
-首页的「公共相册」对所有人开放。在「发布到公共地图」中选一张照片、指定地点并确认公开后，其他访客可以看地点和下载原图。公开的原图可能保留 EXIF，包括 GPS、拍摄时间和设备信息。站点不建立用户账号，也不按个人划分公开作品。
+地图对所有人开放，无需注册。访客可以查看已上传作品的地点并下载原图，原图可能保留 EXIF 中的 GPS、拍摄时间和设备信息。
 
-普通「导入照片」只写入当前浏览器、当前网址的 IndexedDB。本机照片不会自动投稿。清除站点数据会移除本机相册副本，请自行保留原始文件。
+旧版已存入 IndexedDB 的照片不会自动上传。在原设备和浏览器里，可以从照片库切换到「本机相册」继续查看。清除站点数据会移除该本机副本。
 
 ## 本地运行
 
@@ -41,7 +41,7 @@ npx wrangler@4.171.1 d1 execute travel-photo-atlas-public --remote --file migrat
 python3 scripts/deploy-pages.py --project travel-photo-atlas
 ```
 
-在本机运行完整投稿服务，可使用 `python3 scripts/deploy-pages.py --local`，它使用本机模拟的 D1 和 R2。静态服务器只提供地图、示例和本机导入。正式部署读取当前 Git 提交中的站点文件，宣传片剪辑工程只随仓库分发。
+要在本机测试批量上传，可使用 `python3 scripts/deploy-pages.py --local`，它使用本机模拟的 D1 和 R2。上面的 Python 静态服务器可用于浏览地图和示例照片。正式部署读取当前 Git 提交中的站点文件，宣传片剪辑工程随仓库分发。
 
 公开投稿支持 JPEG、PNG 和 WebP，每张原图最多 10 MiB。默认限制为每 UTC 日 200 张且合计 128 MiB，全库最多 1 GiB 或一万张。管理员可通过 Pages 环境变量 `ALBUM_DAILY_PHOTOS`、`ALBUM_DAILY_BYTES`、`ALBUM_MAX_BYTES` 调整相应配额。这些限制仅用于控制写入量，公开浏览的请求量另计。
 
