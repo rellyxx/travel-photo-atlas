@@ -20,7 +20,7 @@ PUBLIC_FILES = {
     "vendor/heif/libheif.js", "vendor/heif/libheif.wasm", "vendor/heif/NOTICE.md",
     "vendor/heif/LICENSE.txt", "vendor/heif/libde265-LICENSE.txt", "vendor/heif/emscripten-LICENSE.txt",
     "vendor/live/ffmpeg-core.js", "vendor/live/ffmpeg-core.wasm.gz",
-    "vendor/live/NOTICE.md", "vendor/live/COPYING.GPLv2",
+    "vendor/live/NOTICE.md", "vendor/live/COPYING.GPLv2", "vendor/live/THIRD_PARTY.txt",
     "geo/earth-renderer.js", "geo/world-mask.webp", "geo/transport-mask.webp",
     "guide/index.html", "guide/guide.css",
     "promo/cover.jpg", "promo/travel-photo-atlas.mp4",

@@ -7,6 +7,7 @@ The single-threaded ESM loader and WebAssembly module are from @ffmpeg/core 0.12
 - [Corresponding source and build scripts, ffmpeg.wasm v12.15, commit 71aa99d](https://github.com/ffmpegwasm/ffmpeg.wasm/tree/71aa99d37c02a7b4c435275ca9ef50e612f6efa1)
 - [Build recipe, including versions for FFmpeg, x264, x265 and linked libraries](https://github.com/ffmpegwasm/ffmpeg.wasm/blob/71aa99d37c02a7b4c435275ca9ef50e612f6efa1/Dockerfile)
 - [GNU General Public License v2](COPYING.GPLv2)
+- [Additional upstream copyright and license notices](THIRD_PARTY.txt)
 
 The upstream single-thread production target is `make prd`. It uses Docker Buildx, Emscripten SDK 3.1.40, `FFMPEG_ST=yes`, and `-O3 -msimd128`. The Dockerfile and scripts under `build/` specify the full configure and link commands. The ESM variant is written to `packages/core/dist/esm/`. The atlas copies the loader verbatim and compresses the unmodified WASM with `gzip -9 -n`.
 
