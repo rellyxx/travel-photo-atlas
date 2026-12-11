@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish a committed revision to an existing Cloudflare Pages production project."""
+"""Build or publish a committed revision for Cloudflare Pages."""
 import argparse
 from fnmatch import fnmatchcase
 import json
@@ -75,6 +75,27 @@ def stage(commit, workdir):
     return public
 
 
+def build(commit):
+    # Git builds run from the checkout, where Pages can discover functions/ and
+    # its imports. Only the staged public files belong in the output directory.
+    output = ROOT / ".pages-output"
+    if output.is_symlink() or (output.exists() and not output.is_dir()):
+        raise SystemExit(f"Expected a build output directory at {output}")
+    with tempfile.TemporaryDirectory(dir=ROOT, prefix=".pages-stage-") as temp:
+        workdir = Path(temp)
+        public = stage(commit, workdir)
+        previous = workdir / "previous"
+        if output.exists():
+            output.rename(previous)
+        try:
+            public.rename(output)
+        except OSError:
+            if previous.exists():
+                previous.rename(output)
+            raise
+    print(f"Built {commit[:12]} in {output.name}", flush=True)
+
+
 def develop(cli):
     # Use the same local namespace for migrations and the simulator. This ID
     # never identifies a production database; both tools use on-disk storage.
@@ -91,6 +112,7 @@ def develop(cli):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--build", action="store_true", help="Build static assets into .pages-output for Pages Git deployments")
     mode.add_argument("--project", help="Cloudflare Pages project with main as its production branch")
     mode.add_argument("--local", action="store_true", help="Migrate local D1 and run Pages with local R2")
     args = parser.parse_args()
@@ -101,6 +123,9 @@ def main():
         develop(cli)
         return
     commit = git("rev-parse", "--verify", "HEAD^{commit}").decode().strip()
+    if args.build:
+        build(commit)
+        return
     subject = git("show", "-s", "--format=%s", commit).decode().strip()
     with tempfile.TemporaryDirectory(prefix="photo-atlas-pages-") as temp:
         workdir = Path(temp)

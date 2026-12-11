@@ -1,6 +1,8 @@
 .DS_Store
 node_modules/
 .wrangler/
+/.pages-output/
+/.pages-stage-*/
 .env
 .env.*
 !.env.example

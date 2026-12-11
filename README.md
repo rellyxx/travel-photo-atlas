@@ -46,6 +46,8 @@ python3 scripts/deploy-pages.py --project travel-photo-atlas
 
 要在本机测试批量上传，可使用 `python3 scripts/deploy-pages.py --local`，它使用本机模拟的 D1 和 R2。上面的 Python 静态服务器可用于浏览地图和示例照片。正式部署读取当前 Git 提交中的站点文件，宣传片剪辑工程随仓库分发。
 
+使用 Cloudflare Pages 的 Git 自动部署时，在项目的「设置 → 构建」里连接 GitHub 仓库，生产分支选 `main`，根目录保留仓库根目录，构建命令填 `python3 scripts/deploy-pages.py --build`，输出目录填 `.pages-output`。Pages 会从仓库根目录编译 `functions/`，并发布输出目录中的站点文件。
+
 每张原图最多 10 MiB、6400 万像素。实况配套的 MOV 或 MP4 支持 H.264 或 HEVC 视频，最长 8 秒、最大 20 MiB。浏览用的 HEIF 预览与实况播放文件在上传者的浏览器生成。所需解码器由本站按需提供。默认限制为每 UTC 日 200 张且合计 128 MiB，全库最多 1 GiB 或一万张。原件、预览和单独存储的播放文件均计入字节额度。管理员可通过 Pages 环境变量 `ALBUM_DAILY_PHOTOS`、`ALBUM_DAILY_BYTES`、`ALBUM_MAX_BYTES` 调整相应配额。
 
 如需下架作品，请向维护者提供公开照片链接。管理员凭照片 ID 先删除 D1 中对应的 `photos` 记录，再清理 R2 中该 ID 的对象。在 `album/<id>/` 下检查 `original`（原图）、`thumb`（缩略图）、`display`（HEIF 浏览图）、`motion`（原视频）和 `playback`（单独生成的播放文件），删除其中存在的对象。已被下载的副本由下载者持有。[联系项目维护者](https://github.com/rellyxx/travel-photo-atlas/issues)
