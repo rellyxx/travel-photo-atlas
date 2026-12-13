@@ -4,17 +4,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <meta name="theme-color" content="#0a0b0d">
+  <meta name="theme-color" content="#030812">
   <title>找不到这个页面 · 旅行照片地图</title>
   <link rel="icon" href="/atlas.svg" type="image/svg+xml">
-  <style>
-    :root{color-scheme:dark;font-family:system-ui,sans-serif;background:#0a0b0d;color:#edf3fa}
-    body{margin:0;min-height:100vh;display:grid;place-items:center}main{max-width:35rem;padding:2rem}
-    small{color:#83c9ff}h1{font-size:clamp(2rem,5vw,3.2rem);font-weight:550}
-    a{color:#a3d8ff;text-underline-offset:.25em}
-  </style>
+  <link rel="stylesheet" href="/guide/guide.css">
 </head>
-<body>
-  <main><small>Travel Photo Atlas · 404</small><h1>找不到这个页面</h1><a href="/">返回旅行照片地图</a></main>
+<body class="lost">
+  <header class="masthead">
+    <a href="/" class="brand"><img src="/atlas.svg" alt="" width="40" height="40"><span lang="en">ATLAS</span><span>旅行照片地图</span></a>
+    <a class="back" href="/guide/">使用指南</a>
+  </header>
+  <main>
+    <svg class="orbit" viewBox="0 0 480 260" role="img" aria-label="404">
+      <defs>
+        <radialGradient id="glow">
+          <stop stop-color="#00bfff" stop-opacity=".26"/>
+          <stop offset="1" stop-color="#00bfff" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <ellipse cx="240" cy="130" rx="240" ry="130" fill="url(#glow)"/>
+      <g fill="none" stroke="currentColor" transform="rotate(-16 240 130)">
+        <ellipse cx="240" cy="130" rx="219" ry="70" stroke-opacity=".55"/>
+        <ellipse cx="240" cy="130" rx="230" ry="80" stroke-opacity=".4" stroke-dasharray="1 7"/>
+        <circle cx="459" cy="130" r="10" stroke-opacity=".6"/>
+        <circle cx="459" cy="130" r="4" fill="currentColor"/>
+        <circle cx="21" cy="130" r="3" fill="currentColor"/>
+      </g>
+      <text x="240" y="167" text-anchor="middle">404</text>
+    </svg>
+    <h1>找不到这个页面</h1>
+    <a href="/" class="action">返回旅行照片地图 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+  </main>
 </body>
 </html>

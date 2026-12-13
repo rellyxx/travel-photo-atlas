@@ -56,7 +56,8 @@ function paintMap(canvas, points, width, height, ratio) {
   const toY = lat => height * 0.44 - (lat - centerLat) * scale;
 
   ctx.setTransform(pixelWidth / width, 0, 0, pixelHeight / height, 0, 0);
-  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = '#081525';
+  ctx.fillRect(0, 0, width, height);
   if (atlasImage.complete && atlasImage.naturalWidth) {
     const worldWidth = 360 * scale * lonRatio;
     const leftEdge = toX(-180);
@@ -68,20 +69,33 @@ function paintMap(canvas, points, width, height, ratio) {
     const channels = pixels.data;
     let i = 0;
     for (let y = 0; y < pixelHeight; y++) {
-      const fade = clamp((1 - y / pixelHeight) / 0.35, 0, 1);
+      const fade = clamp((1 - y / pixelHeight) / 0.26, 0, 1);
       const rowEnd = i + pixelWidth * 4;
       for (; i < rowEnd; i += 4) {
         const land = channels[i] / 255, border = channels[i + 1] / 255, river = channels[i + 2] / 255;
-        const relief = land * fade * (1 - 0.50 * border - 0.22 * river);
-        channels[i] = 23 + 12 * relief;
-        channels[i + 1] = 25 + 15 * relief;
-        channels[i + 2] = 30 + 20 * relief;
+        const relief = land * (1 - 0.65 * border - 0.33 * river);
+        channels[i] = 8 + fade * (2 + 11 * relief);
+        channels[i + 1] = 21 + fade * (9 + 41 * relief);
+        channels[i + 2] = 37 + fade * (19 + 54 * relief);
         channels[i + 3] = 255;
       }
     }
     ctx.putImageData(pixels, 0, 0);
   }
 
+  // Match the graticule to the projection at both local and intercontinental scales.
+  const interval = pixels => [1, 2, 5, 10, 15, 30, 45, 90].find(step => step * pixels > 30) || 90;
+  const lonStep = interval(scale * lonRatio), latStep = interval(scale);
+  ctx.beginPath();
+  for (let x = toX(0) % (lonStep * scale * lonRatio); x < width; x += lonStep * scale * lonRatio) {
+    ctx.moveTo(x, 0); ctx.lineTo(x, height);
+  }
+  for (let lat = -90; lat <= 90; lat += latStep) {
+    ctx.moveTo(0, toY(lat)); ctx.lineTo(width, toY(lat));
+  }
+  ctx.lineWidth = 0.6;
+  ctx.strokeStyle = 'rgba(100,215,255,.17)';
+  ctx.stroke();
   const stops = points.map(([lon, lat]) => [toX(lon), toY(lat)]);
   if (stops.length > 1) {
     ctx.beginPath();
@@ -89,28 +103,34 @@ function paintMap(canvas, points, width, height, ratio) {
     for (const stop of stops.slice(1)) ctx.lineTo(...stop);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    ctx.strokeStyle = 'rgba(82,178,255,.32)';
-    ctx.lineWidth = 4;
-    ctx.shadowColor = '#3c93ff';
-    ctx.shadowBlur = 6;
+    ctx.strokeStyle = 'rgba(28,202,255,.32)';
+    ctx.lineWidth = 5;
+    ctx.shadowColor = '#16bfff';
+    ctx.shadowBlur = 7 * ratio;
     ctx.stroke();
     ctx.shadowBlur = 0;
     ctx.lineWidth = 1.5;
-    ctx.strokeStyle = '#69bdff';
+    ctx.strokeStyle = '#83f4ff';
     ctx.stroke();
   }
   for (const [x, y] of stops.length === 1 ? stops : [stops[0], stops.at(-1)]) {
-    const glow = ctx.createRadialGradient(x, y, 0, x, y, 10);
-    glow.addColorStop(0, 'rgba(134,212,255,.85)');
-    glow.addColorStop(0.4, 'rgba(69,161,255,.36)');
-    glow.addColorStop(1, 'rgba(60,147,255,0)');
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, 17);
+    glow.addColorStop(0, '#62e8ff');
+    glow.addColorStop(0.4, 'rgba(42,214,255,.45)');
+    glow.addColorStop(1, 'rgba(22,117,255,0)');
     ctx.fillStyle = glow;
-    ctx.fillRect(x - 10, y - 10, 20, 20);
+    ctx.fillRect(x - 17, y - 17, 34, 34);
     ctx.beginPath();
-    ctx.arc(x, y, 2.0, 0, 2 * Math.PI);
+    ctx.arc(x, y, 3, 0, 2 * Math.PI);
     ctx.fillStyle = '#f7fbff';
     ctx.fill();
   }
+  const [x, y] = stops.at(-1);
+  ctx.beginPath();
+  ctx.arc(x, y, 8.5, 0, Math.PI * 2);
+  ctx.strokeStyle = '#74edff';
+  ctx.lineWidth = 1;
+  ctx.stroke();
   return true;
 }
 

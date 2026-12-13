@@ -2,6 +2,7 @@
 export const demoPlaces = [
   {
     "id": "kyoto",
+    "coverIndex": 1,
     "name": "京都",
     "country": "日本",
     "region": "亚洲",
@@ -20,6 +21,7 @@ export const demoPlaces = [
       },
       {
         "id": "kyoto-autumn",
+        "position": "98% 46%",
         "src": "photos/kyoto-autumn.jpg",
         "preview": "photos/previews/kyoto-autumn.webp",
         "title": "红叶间的京都城",
@@ -40,6 +42,7 @@ export const demoPlaces = [
     "photos": [
       {
         "id": "iceland-seljalandsfoss",
+        "position": "90% 50%",
         "src": "photos/iceland-seljalandsfoss.jpg",
         "preview": "photos/previews/iceland-seljalandsfoss.webp",
         "title": "暮光里的塞里雅兰瀑布",
@@ -74,6 +77,7 @@ export const demoPlaces = [
       },
       {
         "id": "lauterbrunnen-church",
+        "position": "97% 50%",
         "src": "photos/lauterbrunnen-church.jpg",
         "preview": "photos/previews/lauterbrunnen-church.webp",
         "title": "云雾下的村庄钟楼",
@@ -94,6 +98,7 @@ export const demoPlaces = [
     "photos": [
       {
         "id": "paris-seine",
+        "position": "70% 50%",
         "src": "photos/paris-seine.jpg",
         "preview": "photos/previews/paris-seine.webp",
         "title": "塞纳河畔望铁塔",
@@ -101,6 +106,7 @@ export const demoPlaces = [
       },
       {
         "id": "paris-alexandre",
+        "position": "12% 50%",
         "src": "photos/paris-alexandre.jpg",
         "preview": "photos/previews/paris-alexandre.webp",
         "title": "亚历山大三世桥的晚灯",
@@ -121,6 +127,7 @@ export const demoPlaces = [
     "photos": [
       {
         "id": "rome-colosseum",
+        "position": "18% 50%",
         "src": "photos/rome-colosseum.jpg",
         "preview": "photos/previews/rome-colosseum.webp",
         "title": "斗兽场亮灯时分",
@@ -155,6 +162,7 @@ export const demoPlaces = [
       },
       {
         "id": "new-york-bridge",
+        "position": "4% 50%",
         "src": "photos/new-york-bridge.jpg",
         "preview": "photos/previews/new-york-bridge.webp",
         "title": "华灯初上的东河",

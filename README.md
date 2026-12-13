@@ -1,6 +1,6 @@
 # Travel Photo Atlas · 旅行照片地图
 
-把旅行照片放在可旋转的 3D 地球上。拖动到京都，点亮的地标会展开八坂塔的暮色；换成自己的照片，就能按拍摄地点重走一趟旅行。
+把旅行照片放在可旋转的 3D 地球上。点一下京都的地标，重看满城红叶和八坂塔的暮色。换成自己的照片，就能按拍摄地点重走一趟旅行。
 
 Travel Photo Atlas is an open-source public photo map. Upload JPEG, PNG, WebP and iPhone HEIC/HEIF photos together and explore them by location on a 3D globe. Photos with EXIF GPS coordinates appear at their shooting location. Include the companion MOV or MP4 to share a Live Photo with motion and sound.
 
@@ -14,7 +14,7 @@ Travel Photo Atlas is an open-source public photo map. Upload JPEG, PNG, WebP an
 2. 对同批缺少定位的照片，分别选择已有目的地或输入地点名和经纬度。如果其余待补的照片都拍在同一处，可以把地点一起应用给它们。
 3. 核对地点和本批文件，确认同意公开后上传。点开地标就能查看照片，也可以在照片库按地区筛选或搜索。HEIC/HEIF 使用 JPEG 预览展示，「下载原图」保留上传时的原始文件。
 
-**分享 iPhone 实况照片（Live Photos）** 时，把静态原片和配套的 MOV 或 MP4 放进同一批，例如 `IMG_0123.HEIC` 与 `IMG_0123.MOV`。应用先按 Apple 的实况标识配对。标识缺失时，同批各只有一份且同名的原片与短片可以配对。仅选择静态原片也可以上传。地图取静态原片的拍摄位置，打开照片后点「播放实况」即可回看短片。
+**分享 iPhone 实况照片（Live Photos）** 时，把静态原片和配套的 MOV 或 MP4 放进同一批，例如 `IMG_0123.HEIC` 与 `IMG_0123.MOV`。应用先按 Apple 的实况标识配对。标识缺失时，同批各只有一份且同名的原片与短片可以配对。仅选择静态原片也可以上传。地图取静态原片的拍摄位置，打开原图后点「播放实况」即可回看短片。
 
 地图对所有人开放，无需注册。确认公开后，任何访客都可以查看拍摄地点、下载原图。实况作品还会公开配对视频及其录到的声音，并提供原视频下载。原始文件可能保留精确坐标、拍摄时间和设备信息。
 
@@ -54,7 +54,13 @@ python3 scripts/deploy-pages.py --project travel-photo-atlas
 
 ## 地图与示例数据
 
-内置相册收录 6 个目的地的 13 张照片。示例日期用于演示时间排序，地标采用各目的地的代表坐标。界面显示的两地距离是球面直线距离。暗蓝铁路和城市灯点来自 Natural Earth，亮色路线连接相册中的地点；两层都可以在地点选择器里单独开关。
+点一下地球上的地标、底部的地点照片或「旅行地点」列表里的一站，就能开启时空穿梭，回到拍摄当天，全屏重看当地的照片。点「跳过」可直接抵达。系统开启「减少动态效果」时会自动跳过动画。
+
+轻点画面可隐藏或恢复文字和按钮。用左右方向键、翻页按钮或左右滑动切换这一站的照片。点「查看原图」进入照片查看器。想在地图上查看这一站的资料，点「地点详情」。点「返回地球」或按 Esc 即可回到地图。
+
+想留在地图上浏览，可以用底部的「上一站」「下一站」切换地点，或点「自动巡游」每六秒换一站，再点一次暂停。点右侧预览图可直接查看原图。选中地球后，也能用方向键旋转、加减键缩放、Home 键复位。
+
+内置相册收录 6 个目的地的 13 张照片。示例日期仅供演示，上传的照片缺少拍摄日期时不会自动补填。地标采用各目的地的代表坐标。界面显示的两地距离是球面直线距离。铁路和城市灯点来自 Natural Earth。点「地图图层」可以分别开关旅行连线、铁路与城市底图、地点名称和轨道刻度。亮色路线按拍摄时间连接地点，沿线的飞机动画只标示行程方向。
 
 地图与大气光由项目自己的 WebGL2 着色器绘制，浏览器也可使用 Canvas 2D 回退渲染。视觉设计参考了 Global Optical Backbone 的全屏地球与可交互地标。[设计参考](https://gob.uixninja.com/) · [地球底图](geo/SOURCES.md) · [铁路和城市图层](geo/TRANSPORT.md)
 
@@ -73,7 +79,9 @@ python3 scripts/deploy-pages.py --project travel-photo-atlas
 | --- | --- |
 | 本项目原创代码及项目文档 | [MIT License](LICENSE) |
 | 示例照片和缩略图 | 12 张使用 Unsplash License，1 张来自 Wikimedia Commons 的公有领域作品。[逐图来源和署名](photos/CREDITS.md) |
+| 地形 | [GEBCO Compilation Group (2025) GEBCO 2025 Grid](https://doi.org/10.5285/37c52e96-24ea-67ce-e063-7086abc05f29)，[地形处理和使用说明](geo/SOURCES.md) |
 | 地理数据 | Natural Earth 原始数据为公有领域。world-atlas 的拓扑数据附有 [ISC 版权与许可声明](geo/WORLD-ATLAS-LICENSE.txt)。 |
+| Orbitron 字体 | [SIL Open Font License 1.1](fonts/OFL-Orbitron.txt) |
 | DM Sans 字体 | [SIL Open Font License 1.1](fonts/OFL.txt) |
 | HEIC/HEIF 预览 | 自托管的 libheif-js、libheif 与 libde265 解码器沿用各自的 LGPL 等许可。[版本、许可与对应源码](vendor/heif/NOTICE.md) |
 | 实况视频兼容播放 | 自托管的 FFmpeg WebAssembly core 按 GPL-2.0-or-later 分发。[版本、许可与对应源码](vendor/live/NOTICE.md) |

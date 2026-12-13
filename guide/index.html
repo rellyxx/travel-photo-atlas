@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0a0b0d">
+  <meta name="theme-color" content="#030812">
   <title>如何按拍摄地点整理旅行照片｜批量上传与 GPS 定位指南 · Travel Photo Atlas</title>
   <meta name="description" content="将 iPhone HEIC、HEIF 与 JPEG 等旅行照片批量上传到公共地图，按 EXIF GPS 自动归入拍摄地点。了解如何补选位置、配对实况照片和播放原声短片。">
   <link rel="canonical" href="https://travel-photo-atlas.pages.dev/guide/">
@@ -35,25 +35,29 @@
 </head>
 <body>
   <header class="masthead">
-    <a href="/" class="brand"><img src="/atlas.svg" alt="" width="28" height="28"><span lang="en">Travel Photo Atlas</span></a>
-    <a href="/">打开照片地图 <span aria-hidden="true">↗</span></a>
+    <a href="/" class="brand"><img src="/atlas.svg" alt="" width="40" height="40"><span lang="en">ATLAS</span><span>旅行照片地图</span></a>
+    <a href="/" class="back"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>返回地图</a>
   </header>
   <main>
     <article>
       <header class="intro">
         <div>
-          <p class="kicker">地图相册使用指南</p>
+          <p class="kicker">使用指南 <span lang="en">USER GUIDE</span></p>
           <h1>如何按拍摄地点整理旅行照片</h1>
-          <p class="lead">记得是京都，却想不起拍摄日期？把照片放到地图上，下次只要转到京都，点开地标就能重看那条街。</p>
-          <a href="/" class="action">在地图上看照片 <span aria-hidden="true">→</span></a>
+          <p class="lead">记得是京都，却想不起拍摄日期？<span>把照片放到地图上，</span><span>下次只要转到京都，</span>点开地标就能重看那条街。</p>
+          <div class="actions">
+            <a href="/" class="action">在地图上看照片 <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+            <a href="/promo/travel-photo-atlas.mp4" class="play"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M10 8.5v7l5.5-3.5z" fill="currentColor" stroke="none"/></svg>观看演示 · 32 秒</a>
+          </div>
         </div>
         <figure>
           <img src="/photos/kyoto-yasaka.jpg" alt="黄昏的京都街道通向八坂塔，街头的行人穿着和服" width="1280" height="854">
-          <figcaption>京都 · 八坂塔 <span lang="en">35.01° N &nbsp; 135.77° E</span></figcaption>
+          <figcaption><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="10" r="2.5"/><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/></svg>京都 · 八坂塔 <span lang="en">35.01° N &nbsp; 135.77° E</span></figcaption>
         </figure>
       </header>
       <div class="reading">
         <nav class="contents" aria-label="指南目录">
+          <p class="kicker">目录 <span lang="en">INDEX</span></p>
           <a href="#public-album">批量上传照片</a>
           <a href="#live">上传 iPhone 实况照片</a>
           <a href="#gps">按照片 GPS 定位</a>
@@ -78,7 +82,7 @@
             <p>在 iPhone 上，打开「照片」并选中要分享的实况，点共享按钮，选「导出未修改的原片」，把文件存到同一个文件夹。回到地图点「上传照片」，从「选取文件」一次选中导出的照片和视频。这样即使从系统图库直接上传时只收到静态画面，也能保留原声和动态。<a href="https://support.apple.com/zh-cn/111762">Apple 导出说明</a></p>
             <p>系统优先按照片和视频中的 Apple 实况标识配对。如果标识缺失，同批各有且仅有一个同名照片和短片时也可以配对。配套视频支持 MOV、MP4，最长 8 秒，每段最多 20 MiB。地图读取静态照片的拍摄位置。</p>
             <p>照片和视频可以分几次加进同一个上传窗口。看到「待配对视频」时，可继续添加对应照片，或展开照片并在「实况视频」里选择正确的短片。</p>
-            <p>上传前核对配对结果。确认公开意味着访客可以看照片、播放视频、听到录下的声音，并下载两个原始文件。在地图上打开标有「实况」的照片，点「播放实况」回看，也可点「下载实况原视频」保存短片。</p>
+            <p>上传前核对配对结果。确认公开意味着访客可以看照片、播放视频、听到录下的声音，并下载两个原始文件。打开实况照片的原图，点「播放实况」回看，也可点「下载实况原视频」保存短片。</p>
           </section>
           <section id="gps">
             <h2>用照片 GPS 自动整理同一地点的照片</h2>
@@ -93,7 +97,11 @@
           <section id="browse">
             <h2>在地图和照片库中找回原图</h2>
             <p>一批照片中只有部分上传成功时，已成功的照片会出现在公共地图上。在上传窗口重试失败的照片即可。</p>
-            <p>拖动地球，点亮着的地标，即可看到这个地点的照片缩略图。点一张缩略图查看大图，用左右方向键或滑动翻页。要保存拍摄时的文件，点「下载原图」。地标在地球背面时，可从右上角的旅行地点列表直接前往。</p>
+            <p>点一下地标或底部的地点照片，时空穿梭就会带你回到拍摄当天，全屏重看那里的照片。地标在地球背面时，点「旅行地点」列表里的地名也能前往。</p>
+            <p>点「跳过」可直接抵达。系统开启「减少动态效果」时会自动跳过动画。示例相册的日期仅供演示。自己的照片没有拍摄日期时，地图不会替你补填。</p>
+            <p>轻点画面可隐藏文字和按钮，再点一下即可恢复。左右滑动、按左右方向键或点翻页按钮，切换同一地点的照片。想保存原始文件，先点「查看原图」，再点「下载原图」。</p>
+            <p>全屏浏览时，点「地点详情」可在地图上查看这一站的资料。点「返回地球」或按 Esc 可直接返回地图。</p>
+            <p>想留在地图上看沿途各站，可以点底部的「上一站」「下一站」或「自动巡游」。点右侧预览图能直接查看原图。想隐藏旅行连线、地点名称或轨道刻度时，点地图上的图层按钮。</p>
             <p>记得地名或照片名时，也可以打开<a href="/#photos">照片库</a>直接搜索。地区筛选能缩小范围，例如只看欧洲旅途中的照片。</p>
           </section>
           <section id="storage">

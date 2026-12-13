@@ -14,17 +14,17 @@ ROOT = Path(__file__).resolve().parent.parent
 SHARED_MODULES = {"media/heif.js", "media/live-container.js"}
 PUBLIC_FILES = {
     "index.html", "404.html", "atlas.svg", "_routes.json", "robots.txt", "sitemap.xml",
-    "styles.css", "globe.css", "detail.css", "importer.css",
+    "styles.css", "globe.css", "detail.css", "importer.css", "journey.css", "journey.js", "spacetime.js", "journey-fallback.js",
     "app.js", "globe.js", "detail.js", "demo.js", "importer.js", "photo-store.js", "public-album.js",
     "heif-preview.js", "heif-worker.js", "live-media.js", "media/live-worker.js",
     "vendor/heif/libheif.js", "vendor/heif/libheif.wasm", "vendor/heif/NOTICE.md",
     "vendor/heif/LICENSE.txt", "vendor/heif/libde265-LICENSE.txt", "vendor/heif/emscripten-LICENSE.txt",
     "vendor/live/ffmpeg-core.js", "vendor/live/ffmpeg-core.wasm.gz",
     "vendor/live/NOTICE.md", "vendor/live/COPYING.GPLv2", "vendor/live/THIRD_PARTY.txt",
-    "geo/earth-renderer.js", "geo/world-mask.webp", "geo/transport-mask.webp",
+    "geo/earth-renderer.js", "geo/relief.webp", "geo/world-mask.webp", "geo/transport-mask.webp",
     "guide/index.html", "guide/guide.css",
     "promo/cover.jpg", "promo/travel-photo-atlas.mp4",
-    "LICENSE", "promo/CREDITS.md", "photos/CREDITS.md", "fonts/OFL.txt",
+    "LICENSE", "promo/CREDITS.md", "photos/CREDITS.md", "fonts/OFL.txt", "fonts/OFL-Orbitron.txt",
     "geo/WORLD-ATLAS-LICENSE.txt", "geo/SOURCES.md", "geo/TRANSPORT.md",
 } | SHARED_MODULES
 PUBLIC_MEDIA = {

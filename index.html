@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#0A0B0D">
+  <meta name="theme-color" content="#030812">
   <title>旅行照片地图｜在 3D 地球上按拍摄地点看照片 · Travel Photo Atlas</title>
   <meta name="description" content="把一趟旅行的照片批量上传到公共照片地图。在 3D 地球上按拍摄地点浏览原图，含 EXIF GPS 的照片自动定位，同批没有定位的照片可以逐张补选地点。无需注册。">
   <link rel="canonical" href="https://travel-photo-atlas.pages.dev/">
@@ -47,28 +47,76 @@
   </script>
   <link rel="icon" type="image/svg+xml" href="atlas.svg">
   <link rel="preload" href="geo/world-mask.webp" as="image" type="image/webp">
+  <link rel="preload" href="geo/relief.webp" as="image" type="image/webp">
   <link rel="preload" href="geo/transport-mask.webp" as="image" type="image/webp">
+  <link rel="preload" href="fonts/orbitron-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="styles.css">
   <link rel="stylesheet" href="globe.css">
   <link rel="stylesheet" href="detail.css">
+  <link rel="stylesheet" href="journey.css">
   <link rel="stylesheet" href="importer.css">
   <noscript>
     <style>
-      .world { min-height: 100vh; height: auto; padding: 32px; }
-      .world > :not(.wordmark):not(noscript) { display: none; }
-      .world .wordmark { display: block; position: static; clip-path: none; width: auto; height: auto; }
-      .world .wordmark h1 span[lang] { display: none; }
-      .world .wordmark .brand-zh { font-size: 30px; color: inherit; }
+      .world { display: block; min-height: 100vh; height: auto; padding: 32px; }
+      .world > :not(.topbar):not(noscript), .topbar > :not(.wordmark) { display: none; }
+      .world .topbar { padding: 0; }
+      .wordmark .brand-zh { display: block; }
     </style>
   </noscript>
 </head>
 <body>
   <main class="world" aria-label="旅行照片地图" aria-busy="true">
     <canvas id="stars" aria-hidden="true"></canvas>
-    <div id="globe" aria-label="旅行地点地球仪"></div>
-    <header class="wordmark">
-      <h1><span lang="en">Travel</span> <span lang="en">Photo</span> <span lang="en">Atlas</span><span class="brand-zh">旅行照片地图</span></h1>
+    <div id="globe" aria-label="旅行地点地球仪">
+      <svg class="atlas-horizon" viewBox="-500 -500 1000 1000" fill="none" aria-hidden="true">
+        <defs>
+          <radialGradient id="sun-glare">
+            <stop stop-color="#fff"/>
+            <stop offset=".07" stop-color="#f3ffff" stop-opacity=".95"/>
+            <stop offset=".20" stop-color="#a0f2ff" stop-opacity=".68"/>
+            <stop offset=".46" stop-color="#27bfff" stop-opacity=".25"/>
+            <stop offset="1" stop-color="#1883ff" stop-opacity="0"/>
+          </radialGradient>
+          <linearGradient id="orbital-ink">
+            <stop stop-color="#a4faff" stop-opacity=".81"/>
+            <stop offset=".25" stop-color="#34c9ff" stop-opacity=".29"/>
+            <stop offset=".74" stop-color="#4ecfff" stop-opacity=".21"/>
+            <stop offset="1" stop-color="#97f4ff" stop-opacity=".8"/>
+          </linearGradient>
+        </defs>
+        <g class="orbital-foreground" transform="rotate(-19)" stroke="url(#orbital-ink)">
+          <path d="M-489 147 A775 190 0 0 0 489 147" stroke-width="1.5"/>
+          <path d="M-481 158 A775 190 0 0 0 481 158" stroke-width="2" stroke-dasharray="1 9"/>
+          <path class="orbital-signal" d="M-489 147 A775 190 0 0 0 489 147" stroke-dasharray="5 1010" stroke-linecap="round" stroke-width="4" stroke="#beffff"/>
+          <circle r="546" stroke-width="3" stroke-dasharray="53 171 1 7 1 7 10 99 4 92"/>
+        </g>
+        <g transform="translate(-309 -395)" fill="url(#sun-glare)">
+          <circle r="131" opacity=".68"/>
+          <ellipse rx="191" ry="27" transform="rotate(-38)" opacity=".78"/>
+          <ellipse rx="350" ry="3.5" opacity=".6"/>
+          <ellipse rx="142" ry="10"/>
+          <circle r="31"/>
+          <ellipse rx="5" ry="46" opacity=".66"/>
+          <ellipse rx="14" ry="7" fill="#fff"/>
+        </g>
+      </svg>
+    </div>
+    <header class="topbar">
+      <h1 class="wordmark">
+        <img src="atlas.svg" width="44" height="44" alt="">
+        <span lang="en" aria-label="Travel Photo Atlas">ATLAS</span>
+        <span class="brand-zh">旅行照片地图</span>
+      </h1>
+      <nav class="map-nav" aria-label="主导航">
+        <button id="map-view" aria-current="page" title="地球视图" aria-label="地球视图"><i data-icon="globe"></i><span>地球视图</span></button>
+        <button data-library title="照片库" aria-label="照片库"><i data-icon="images"></i><span>照片库</span></button>
+        <a class="public-link" href="#public" title="公共相册" aria-label="公共相册"><i data-icon="users"></i><span>公共相册</span></a>
+      </nav>
+      <div class="header-actions">
+        <a class="guide-link" href="/guide/" aria-label="照片地图使用指南" title="使用指南"><i data-icon="help"></i></a>
+        <button class="upload" data-upload aria-label="上传照片"><i data-icon="upload"></i><span>上传照片</span></button>
+      </div>
     </header>
     <noscript>
       <section class="map-fallback" aria-label="使用旅行照片地图">
@@ -76,50 +124,104 @@
         <p><a href="/guide/">阅读照片地图使用指南</a> · <a href="/promo/travel-photo-atlas.mp4">观看 32 秒演示</a></p>
       </section>
     </noscript>
-    <nav class="map-nav" aria-label="浏览地图">
-      <a class="public-link" href="#public">公共相册</a>
-      <button id="trip-picker" class="trip-pill" aria-haspopup="dialog" aria-label="选择旅行地点"></button>
-    </nav>
-    <div id="docks" class="docks" data-tab="journey">
-      <div class="mobile-summary">
-        <button id="sheet-toggle" aria-expanded="false" aria-label="展开旅行信息"><span class="mobile-leg"><span id="mobile-route"></span><small id="mobile-status"></small></span><i data-icon="chevron"></i></button>
-        <button class="circle" data-library aria-label="照片库"><i data-icon="images"></i></button>
-        <button class="round-action mobile-upload" data-upload><i data-icon="plus"></i>上传照片</button>
+    <section class="map-region" aria-label="浏览地图">
+      <div id="orbit-window" aria-hidden="true"></div>
+      <button class="mobile-overview" id="sheet-toggle" aria-expanded="false" aria-controls="overview"><i data-icon="stats"></i>行程概览<i data-icon="chevron"></i></button>
+      <aside id="overview" aria-label="行程概览">
+        <div class="readout">
+          <h2 class="section-title"><i data-icon="stats"></i>行程概览<small lang="en">OVERVIEW</small></h2>
+          <div class="stats-grid" id="stats"></div>
+        </div>
+        <div class="readout">
+          <h2 class="section-title"><i data-icon="route"></i><span id="leg-heading">当前行程</span><small lang="en">JOURNEY</small></h2>
+          <div id="leg-meta" class="meta"></div>
+          <div class="distance"><span id="leg-distance"></span><small id="leg-unit"></small></div>
+          <div class="chart-block">
+            <div class="chart-head"><span>纬度轨迹</span><span id="chart-value"></span></div>
+            <svg id="journey-chart" viewBox="0 0 340 67" preserveAspectRatio="none" role="img" aria-label="按拍摄时间排列的地点纬度"></svg>
+            <div class="chart-axis"><span id="chart-start"></span><span id="chart-end"></span></div>
+          </div>
+        </div>
+      </aside>
+      <div class="preview-wrap">
+        <article class="place-preview" id="place-preview" aria-label="当前地点" hidden>
+          <button class="preview-image" id="preview-image">
+            <img id="preview-photo" alt="">
+            <span class="preview-count"><i data-icon="images"></i><span id="preview-count"></span></span>
+            <span class="preview-expand"><i data-icon="expand"></i></span>
+          </button>
+          <button id="preview-info" class="preview-info">
+            <span class="preview-location"><strong id="preview-name"></strong><span id="preview-country"></span><i data-icon="chevron-right"></i></span>
+            <span class="coordinates"><i data-icon="target"></i><span id="preview-coords"></span></span>
+          </button>
+        </article>
       </div>
-      <div class="mobile-tabs" aria-label="旅行信息"><button data-tab="journey" aria-pressed="true">行程</button><button data-tab="collection" aria-pressed="false">相册</button></div>
-      <section class="journey-dock" aria-label="所选行程">
-        <div class="distance"><span id="leg-distance"></span><small id="leg-unit"></small></div>
-        <div id="leg-meta" class="meta"></div>
-        <div class="chart-block">
-          <div class="chart-head"><span>纬度轨迹</span><span id="chart-value"></span></div>
-          <svg id="journey-chart" viewBox="0 0 340 67" preserveAspectRatio="none" role="img" aria-label="按拍摄时间排列的地点纬度"></svg>
-          <div class="chart-axis"><span id="chart-start"></span><span id="chart-end"></span></div>
+      <div class="map-tools" aria-label="地球控制">
+        <button id="layers" aria-label="地图图层" title="地图图层" aria-haspopup="dialog"><i data-icon="layers"></i></button>
+        <div class="zoom-controls">
+          <button id="zoom-in" aria-label="放大地球" title="放大"><i data-icon="plus"></i></button>
+          <button id="zoom-out" aria-label="缩小地球" title="缩小"><i data-icon="minus"></i></button>
         </div>
-        <div class="itinerary">
-          <button id="itinerary-toggle" class="itinerary-head" aria-expanded="false" aria-controls="stops"><span id="stops-label">行程节点</span><small class="tag" id="stop-count"></small><i data-icon="chevron"></i></button>
-          <div class="stop-list" id="stops"></div>
-        </div>
-      </section>
-      <section class="collection-dock" aria-label="相册概览">
-        <div class="stats-grid" id="stats"></div>
-        <div class="library-actions">
-          <button class="library-link" data-library><span>照片库</span><small class="tag" id="collection-name">示例相册</small><i data-icon="chevron-right"></i></button>
-          <button class="import-link" data-upload><i data-icon="plus"></i>上传照片</button>
-        </div>
-      </section>
-    </div>
-    <div class="map-tools" aria-label="地球控制">
-      <button id="zoom-out" aria-label="缩小地球" title="缩小"><i data-icon="minus"></i></button>
-      <button id="zoom-in" aria-label="放大地球" title="放大"><i data-icon="plus"></i></button>
-      <button id="reset-view" aria-label="复位地球视角" title="复位视角"><i data-icon="reset"></i></button>
-      <a class="guide-link" href="/guide/" aria-label="照片地图使用指南" title="照片地图使用指南">使用指南</a>
-    </div>
+        <button id="reset-view" aria-label="复位地球视角" title="复位视角"><i data-icon="target"></i></button>
+        <button id="fullscreen" aria-label="全屏" title="全屏"><i data-icon="expand"></i></button>
+      </div>
+    </section>
+    <section class="timeline" aria-labelledby="stops-label">
+      <div class="timeline-head">
+        <h2 id="stops-label">旅行足迹</h2>
+        <button class="collection-link" data-library><span id="collection-name">示例相册</span><i data-icon="chevron"></i></button>
+        <span class="timeline-ruler" aria-hidden="true"></span>
+        <button id="tour" class="tour" aria-label="自动巡游" aria-pressed="false" title="自动巡游"><i data-icon="play"></i><span>自动巡游</span></button>
+        <button id="trip-picker" aria-haspopup="dialog" aria-label="选择旅行地点"><i data-icon="list"></i>旅行地点</button>
+        <button class="step" id="step-back" title="上一站" aria-label="上一站"><i data-icon="chevron-left"></i></button>
+        <button class="step" id="step-next" title="下一站" aria-label="下一站"><i data-icon="chevron-right"></i></button>
+      </div>
+      <div class="stop-list" id="stops"></div>
+      <div id="empty-stops" hidden>暂无公开照片<button id="show-demo">浏览示例相册<i data-icon="arrow"></i></button></div>
+    </section>
   </main>
+  <dialog id="journey" aria-labelledby="journey-name">
+    <button id="journey-film" aria-label="仅显示照片" aria-pressed="false">
+      <span id="journey-photo"></span>
+      <span id="journey-status" role="status"></span>
+    </button>
+    <canvas id="journey-tunnel" aria-hidden="true"></canvas>
+    <div class="journey-clock" aria-hidden="true">
+      <span id="journey-target"></span>
+      <strong id="journey-date"></strong>
+    </div>
+    <div class="journey-toolbar">
+      <button id="journey-back" autofocus><i data-icon="arrow"></i>返回地球</button>
+      <button id="journey-skip">跳过<i data-icon="skip"></i></button>
+      <div class="journey-actions">
+        <button id="journey-view"><i data-icon="expand"></i>查看原图</button>
+        <button id="journey-details"><i data-icon="pin"></i>地点详情</button>
+      </div>
+    </div>
+    <div class="journey-footer">
+      <div class="journey-place">
+        <div class="journey-meta"><i data-icon="target"></i><span id="journey-coords"></span></div>
+        <h2 id="journey-name"></h2>
+        <p id="journey-caption" aria-live="polite"></p>
+      </div>
+      <div id="journey-strip" aria-label="此处的照片" role="group">
+        <button id="journey-prev" aria-label="上一张照片"><i data-icon="chevron-left"></i></button>
+        <div id="journey-thumbs"></div>
+        <button id="journey-next" aria-label="下一张照片"><i data-icon="chevron-right"></i></button>
+        <span id="journey-count"></span>
+      </div>
+    </div>
+  </dialog>
   <dialog class="picker panel" id="picker-dialog" aria-label="旅行地点">
     <div class="panel-head"><h2>旅行地点</h2><button class="circle" data-dismiss aria-label="关闭地点选择"><i data-icon="x"></i></button></div>
     <div id="picker-places" class="picker-places"></div>
+  </dialog>
+  <dialog class="layers panel" id="layers-dialog" aria-label="地图图层">
+    <div class="panel-head"><h2>地图图层</h2><button class="circle" data-dismiss aria-label="关闭地图图层"><i data-icon="x"></i></button></div>
     <label class="route-setting"><input type="checkbox" id="routes-toggle" checked> <span id="routes-label">显示旅行连线</span></label>
     <label class="route-setting"><input type="checkbox" id="transport-toggle" checked> 显示铁路与城市底图</label>
+    <label class="route-setting"><input type="checkbox" id="labels-toggle" checked> 显示地点名称</label>
+    <label class="route-setting"><input type="checkbox" id="orbits-toggle" checked> 显示轨道与刻度</label>
   </dialog>
   <dialog class="library panel" id="library-dialog" aria-labelledby="library-title">
     <div class="panel-head"><div><h2 id="library-title">照片库</h2><p id="library-count"></p></div><button class="circle" data-dismiss aria-label="关闭照片库"><i data-icon="x"></i></button></div>

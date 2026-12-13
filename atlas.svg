@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><radialGradient id="g" cx="50%" cy="0" r="96%"><stop stop-color="#408fee"/><stop offset=".24" stop-color="#282e3a"/><stop offset="1" stop-color="#0a0b0d"/></radialGradient></defs><rect width="64" height="64" rx="16" fill="#0a0b0d"/><circle cx="32" cy="35" r="23" fill="url(#g)"/><path d="M10 30a23 23 0 0 1 44 0" fill="none" stroke="#71caff" stroke-width="2"/><circle cx="43" cy="29" r="2" fill="#effcff"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <linearGradient id="ice" x1="0" y1="0" x2=".83" y2="1">
+      <stop stop-color="#fff"/><stop offset=".45" stop-color="#70faff"/><stop offset="1" stop-color="#10a9ff"/>
+    </linearGradient>
+  </defs>
+  <g stroke="url(#ice)" stroke-width="2.2">
+    <circle cx="24" cy="24" r="16.6"/>
+    <ellipse cx="24" cy="24" rx="24" ry="7.2" transform="rotate(-32 24 24)"/>
+    <path d="M16.7 27.7 24 12.2l4.7 9.4M20 33l4-9 4 9" stroke-linejoin="round" stroke-width="2.7"/>
+  </g>
+  <circle cx="37" cy="13.8" r="3.1" fill="#caffff"/>
+</svg>

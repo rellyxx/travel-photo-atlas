@@ -8,6 +8,7 @@ const fragmentShader = `#version 300 es
 precision highp float;
 uniform sampler2D geography;
 uniform sampler2D transport;
+uniform sampler2D relief;
 uniform bool showTransport;
 uniform vec2 center;
 uniform float radius;
@@ -24,26 +25,21 @@ void main() {
   float scale = clamp(radius / pixelRatio / 330., .6, 2.);
   if (distanceToRim > 120. * scale) discard;
 
-  vec3 halo = vec3(0.);
-  // The dark hemisphere has no halo. Deep inside the lit hemisphere its
-  // contribution is below one thousandth of an 8-bit color level.
-  if (disk.y > .055 * disk.x && distanceToRim > -120. * scale) {
-    vec2 radial = disk / max(lengthOnScreen, .00001);
-    float northLight = max(0., dot(radial, normalize(vec2(-.055, 1.))));
-    float arc = pow(northLight, 2.2);
-    float hot = pow(northLight, 6.);
-    float d = abs(distanceToRim);
-    bool exterior = distanceToRim > 0.;
-    float narrow = exp(-pow(d / (1.40 * sqrt(scale)), 2.));
-    float sheath = exp(-d / (exterior ? 6.5 : 3.7) / scale);
-    float blue = exp(-d / (exterior ? 23. : 8.4) / scale);
-    float farGlow = exp(-pow(d / (exterior ? 52. : 16.) / scale, 1.4));
-    halo = vec3(220. * (.12 + .88 * northLight * northLight), 180. * (.45 + .55 * northLight), 170.) * arc * narrow
-         + vec3(99. * northLight * northLight, 146. * (.25 + .75 * northLight), 138.) * sheath * arc
-         + vec3(4., 108., 166.) * blue * pow(northLight, 2.8)
-         + vec3(.0, 25., 99.) * farGlow * hot;
-    halo *= 1. - smoothstep(82. * scale, 120. * scale, distanceToRim);
-  }
+  vec2 radial = disk / max(lengthOnScreen, .00001);
+  float northLight = max(0., dot(radial, normalize(vec2(-.78, 1.))));
+  float arc = .16 + .84 * northLight;
+  float hot = pow(northLight, 42.);
+  float d = abs(distanceToRim);
+  bool exterior = distanceToRim > 0.;
+  float narrow = exp(-pow(d / (1.05 * sqrt(scale)), 2.));
+  float sheath = exp(-d / (exterior ? 5.2 : 3.5) / scale);
+  float blue = exp(-d / (exterior ? 19. : 10.) / scale);
+  float farGlow = exp(-pow(d / (exterior ? 56. : 30.) / scale, 1.4));
+  vec3 halo = vec3(93. + 145. * hot, 205., 230.) * arc * narrow
+       + vec3(13. + 125. * hot, 145., 165.) * sheath * arc
+       + vec3(0., 94., 164.) * blue * arc
+       + vec3(.0, 34., 77.) * farGlow * arc;
+  halo *= 1. - smoothstep(82. * scale, 120. * scale, distanceToRim);
   float coverage = 1. - smoothstep(-.72, .72, distanceToRim * pixelRatio);
   vec3 base = vec3(0.);
   if (coverage > 0.) {
@@ -53,26 +49,54 @@ void main() {
     float latitude = asin(clamp(n.y * orientation.x + n.z * orientation.y, -1., 1.));
     float longitude = orientation.z + atan(n.x, n.z * orientation.x - n.y * orientation.y);
     vec2 uv = vec2(longitude * .15915494309 + .5, .5 - latitude * .31830988618);
-    vec3 geo = texture(geography, uv).rgb;
-    float sun = smoothstep(-.93, .68, n.y + n.z * .13);
-    vec3 ocean = mix(vec3(11.,12.,14.), vec3(24.,27.,34.), sun);
-    vec3 land = mix(vec3(12.,13.,15.), vec3(38.,42.,53.), sun);
-    base = mix(ocean, land, geo.r);
-    // Use spherical coordinates for the cartographic graticule. max(fwidth)
-    // keeps its hairlines antialiased and attenuates them near the horizon.
-    vec2 gridDegrees = vec2(longitude * 1.90985932, latitude * 3.81971863);
+    // Wrap longitude derivatives at the dateline for correct mip levels.
+    vec2 dx = dFdx(uv), dy = dFdy(uv);
+    dx.x -= round(dx.x);
+    dy.x -= round(dy.x);
+    vec3 geo = textureGrad(geography, uv, dx, dy).rgb;
+    // Mix the hillshade into grazing light. The mask already includes shaded
+    // relief at three scales, while specular color follows the camera.
+    float terrain = textureGrad(relief,uv,dx*.72,dy*.72).r - .424;
+    float sun = smoothstep(-.61, .86, dot(n, vec3(-.55, .73, -.12)));
+    float limb = pow(lengthOnScreen, 5.);
+    vec3 ocean = mix(vec3(1., 5., 16.), vec3(4., 43., 83.), sun);
+    vec3 land = mix(vec3(4., 16., 34.), vec3(25., 87., 129.), sun);
+    land += vec3(98., 155., 180.) * terrain * (.55 + .65 * sun);
+    ocean += vec3(5., 24., 38.) * terrain;
+    base = mix(ocean, max(vec3(1.,9.,23.),land), geo.r);
+    base += limb * vec3(1., 35., 86.) * arc;
+    float specular = pow(max(dot(n,normalize(vec3(-.62,.68,.45))),0.),22.);
+    base += specular * vec3(44.,110.,130.) * (1.-.55*geo.r);
+    // Equiangular longitude and latitude lines plus a finer matrix on land.
+    // Suppress sub-pixel patterns towards the limb to avoid aliasing in motion.
+    vec2 gridDegrees = vec2(longitude, latitude) * 3.81971863;
     vec2 gradient = max(fwidth(gridDegrees), vec2(.00001));
     vec2 gridDist = abs(fract(gridDegrees + .5) - .5) / gradient;
-    float grid = (1. - smoothstep(.12, .85, min(gridDist.x, gridDist.y)))
-               * (1. - smoothstep(.025, .18, max(gradient.x, gradient.y)));
-    base += vec3(3.,4.,6.) * grid * (.35 + .65 * sun);
-    base += (geo.g * vec3(5.,6.,9.) + geo.b * vec3(-1.,1.,3.)) * (.25 + sun * .75);
+    float grid = (1. - smoothstep(.08, .88 * pixelRatio, min(gridDist.x, gridDist.y)))
+               * (1. - smoothstep(.035, .22, max(gradient.x, gradient.y)));
+    base += vec3(3.,17.,24.) * grid * (.45 + .55 * sun);
+    vec2 cell = gridDegrees * 20.;
+    vec2 cellPx = gradient * 20.;
+    float dots = (1. - smoothstep(.09, .85 * pixelRatio, length((fract(cell) - .5) / cellPx)))
+                 * (1. - smoothstep(.36, .72, max(cellPx.x,cellPx.y)));
+    float edge = clamp(length(vec2(dFdx(geo.r),dFdy(geo.r))) * pixelRatio, 0., 1.);
+    base += (geo.g * vec3(8.,39.,70.) + geo.b * vec3(-3.,8.,23.)
+           + edge * vec3(17.,86.,127.) + dots * geo.r * vec3(16.,48.,86.)) * (.48 + sun * .52);
     if (showTransport) {
-      vec3 rail = texture(transport, uv).rgb;
-      base += rail.r * vec3(2., 15., 39.) + rail.b * vec3(4., 37., 95.) + rail.g * vec3(71., 139., 201.);
+      vec3 rail = textureGrad(transport, uv, dx*.82, dy*.82).rgb;
+      vec3 bloom = textureGrad(transport, uv, dx*4., dy*4.).rgb;
+      // Subtle cold light on rails, warm pinpoints at cities and ports.
+      vec2 texel = fract(floor(uv*vec2(8192.,4096.))*vec2(.1031,.0973));
+      texel += dot(texel,texel.yx + 19.19);
+      float grain = fract((texel.x+texel.y)*texel.x);
+      float sparkle = grain*grain*grain;
+      float lamps = rail.g*5. + rail.b*sparkle*2.7 + rail.r*sparkle*.76;
+      float amber = rail.b*.74 + sqrt(bloom.b)*.37;
+      base += rail.r * vec3(17., 76., 114.) + bloom.r * vec3(5.,32.,78.);
+      base = mix(base,vec3(255., 146., 54.),min(.5,amber));
+      base += lamps * vec3(254.,147.,58.) + smoothstep(.68,1.7,lamps) * vec3(0.,35.,106.);
     }
   }
-
   // Premultiplied output preserves the starfield under the transparent glow.
   vec3 radiance = halo / 255.;
   float atmosphereAlpha = clamp(max(radiance.r, max(radiance.g, radiance.b)), 0., 1.);
@@ -113,7 +137,7 @@ function makeWebGLRenderer(canvas) {
   gl.vertexAttribPointer(location, 2, gl.FLOAT, false, 0, 0);
   const uniforms = Object.fromEntries(['center', 'radius', 'focal', 'cameraDistance', 'orientation', 'pixelRatio', 'showTransport']
     .map(name => [name, gl.getUniformLocation(program, name)]));
-  const textures = ['geography','transport'].map((name, index) => {
+  const textures = ['geography','transport','relief'].map((name, index) => {
     gl.activeTexture(gl.TEXTURE0 + index);
     const texture = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -122,7 +146,7 @@ function makeWebGLRenderer(canvas) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0, 0, 0, 255]));
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([index === 2 ? 108 : 0, 0, 0, 255]));
     return texture;
   });
   const maxSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -150,10 +174,8 @@ function makeWebGLRenderer(canvas) {
       const centerX = cx * dpr, centerY = canvas.height - cy * dpr;
       const halo = 120 * Math.max(.6, Math.min(2, radius / 330));
       const extent = (radius + halo) * dpr;
-      // The southern edge only needs the globe's antialiased rim, or the
-      // southernmost point reached by the slightly tilted light on tiny globes.
       const left = Math.floor(centerX - extent);
-      const bottom = Math.floor(centerY - Math.max(radius * dpr + 1, .055 * extent));
+      const bottom = Math.floor(centerY - extent);
       gl.enable(gl.SCISSOR_TEST);
       gl.scissor(left, bottom, Math.ceil(centerX + extent) - left, Math.ceil(centerY + extent) - bottom);
       gl.uniform2f(uniforms.center, centerX, centerY);
@@ -180,7 +202,7 @@ function makeCanvasRenderer(canvas) {
   const ctx = canvas.getContext('2d');
   const scratch = document.createElement('canvas');
   const staging = scratch.getContext('2d');
-  let map, transport, image;
+  let map, transport, relief, image;
   return {
     setTexture(index,image) {
       const data = document.createElement('canvas');
@@ -189,12 +211,14 @@ function makeCanvasRenderer(canvas) {
       const context = data.getContext('2d', { willReadFrequently: true });
       context.drawImage(image, 0, 0, data.width, data.height);
       const pixels = context.getImageData(0, 0, data.width, data.height).data;
-      if (index === 0) map = pixels; else transport = pixels;
+      if (index === 0) map = pixels;
+      else if (index === 1) transport = pixels;
+      else relief = pixels;
     },
     render(view, dpr) {
       const { cx, cy, radius, focal, distance, lon, cosLat, sinLat } = view;
       const margin = Math.min(110, radius * .3), extent = radius + margin;
-      const size = Math.max(2, Math.min(view.moving ? 320 : 680, Math.round(extent * 2)));
+      const size = Math.max(2, Math.min(view.moving ? 320 : 820, Math.round(extent * 2)));
       if (image?.width !== size) {
         scratch.width = scratch.height = size;
         image = staging.createImageData(size, size);
@@ -207,48 +231,55 @@ function makeCanvasRenderer(canvas) {
         for (let col = 0; col < size; col++, pos += 4) {
           const x = start + step * col;
           const r2 = x * x + y * y, outer = r2 > 1;
-          const northLight = y - .055 * x;
-          if (outer && (northLight <= 0 || r2 >= outerRim)) continue;
+          const northLight = y - .78 * x;
+          if (r2 >= outerRim) continue;
           let red = 0, green = 0, blue = 0;
           if (!outer) {
             const t = focal * (distance - Math.sqrt(1 - r2)) / (focal * focal + r2);
             const z = distance - focal * t, north = y * t;
-            const sun = Math.max(0, Math.min(1, (north + z * .13 + .93) / 1.61));
+            const sun = Math.max(0, Math.min(1, (-.55 * x * t + .73 * north - z * .12 + .61) / 1.47));
             const illumination = sun * sun * (3 - 2 * sun);
-            let land = 0, edge = 0, rail = 0, hub = 0, glow = 0, grid = 0;
+            let hill = 0, land = 0, edge = 0, rail = 0, hub = 0, glow = 0, grid = 0, dots = 0;
             if (map) {
               const u = (lon + Math.atan2(x * t, z * cosLat - north * sinLat)) / (2 * Math.PI) + .5;
               const v = .5 - Math.asin(Math.min(1, Math.max(-1, north * cosLat + z * sinLat))) / Math.PI;
               const index = (Math.min(1023, Math.floor(v * 1024)) * 2048 + (Math.floor(u * 2048) & 2047)) * 4;
-              const meridian = Math.abs((u * 12 + .5) % 1 - .5);
+              const meridian = Math.abs((u * 24 + .5) % 1 - .5);
               const parallel = Math.abs((v * 12 + .5) % 1 - .5);
-              grid = Math.max(0, 1 - Math.min(meridian, parallel) * radius * .45) * illumination;
+              grid = Math.max(0, 1 - Math.min(meridian, parallel) * radius * .4) * (.45 + .55 * illumination);
               land = map[index] / 255;
-              if (view.transport && transport) {
-                rail = transport[index] / 255;
-                hub = transport[index + 1] / 255;
-                glow = transport[index + 2] / 255;
+              if (relief) hill = (relief[index]-108)/255 * (.24+.76*land);
+              if (!view.moving && land && radius>150) {
+                const xDot = Math.abs((u*480 % 1 + 1) % 1 - .5);
+                const yDot = Math.abs(v*240 % 1 - .5);
+                dots = Math.max(0, 1 - (xDot*xDot + yDot*yDot)*17) * land;
               }
-              edge = map[index + 1] / 255 * illumination;
+              if (view.transport && transport) {
+                const grain = (Math.imul(index, 2654435761) >>> 0) / 4294967296;
+                rail = transport[index] / 255 * (.85 + grain * grain);
+                glow = transport[index + 2] / 255;
+                hub = Math.min(1,transport[index + 1] / 64 + glow * grain);
+                glow += .68 * Math.sqrt(glow);
+              }
+              edge = (map[index + 1] / 255 + land*(1-land)*2) * (.48 + illumination * .52);
             }
-            red = 10 + 2 * land + illumination * (13 + 13 * land) + 5 * edge + 3 * grid + 2 * rail + 71 * hub + 4 * glow;
-            green = 11 + 2 * land + illumination * (15 + 14 * land) + 6 * edge + 4 * grid + 15 * rail + 139 * hub + 37 * glow;
-            blue = 13 + 2 * land + illumination * (20 + 18 * land) + 9 * edge + 6 * grid + 39 * rail + 201 * hub + 95 * glow;
+            red = 1 + 3 * land + illumination * (3 + 18 * land) + 18 * edge + 4 * grid + 30 * rail + 270 * hub + 72 * glow + 14 * dots + 82 * hill;
+            green = 5 + 11 * land + illumination * (38 + 33 * land) + 50 * edge + 17 * grid + 88 * rail + 150 * hub + 40 * glow + 41 * dots + 128 * hill;
+            blue = 16 + 18 * land + illumination * (67 + 28 * land) + 89 * edge + 24 * grid + 110 * rail + 45 * hub + 8 * glow + 66 * dots + 155 * hill;
           }
           let alpha = 1;
-          if (r2 > innerRim && northLight > 0) {
+          if (r2 > innerRim) {
             const rho = Math.sqrt(r2), rim = (rho - 1) * radius;
-            const light = northLight / Math.max(.001, rho * 1.0015);
-            if (outer && light < .02) continue;
+            const light = Math.max(0, northLight / Math.max(.001, rho * 1.2682));
             const d = Math.abs(rim) / scale;
-            const arc = light ** 2.2;
-            const narrow = Math.exp(-((d / 1.4) ** 2)) * arc;
-            const sheath = Math.exp(-d / (outer ? 6.5 : 3.7)) * arc;
-            const glow = Math.exp(-d / (outer ? 23 : 8.4)) * light ** 2.8;
-            const haze = Math.exp(-((d / (outer ? 52 : 16)) ** 1.4)) * light ** 6;
-            red += 220 * (.12 + .88 * light * light) * narrow + 99 * light * light * sheath + 4 * glow;
-            green += 180 * (.45 + .55 * light) * narrow + 146 * (.25 + .75 * light) * sheath + 108 * glow + 25 * haze;
-            blue += 170 * narrow + 138 * sheath + 166 * glow + 99 * haze;
+            const arc = .16 + .84 * light, hot = light ** 42;
+            const narrow = Math.exp(-((d / 1.05) ** 2)) * arc;
+            const sheath = Math.exp(-d / (outer ? 5.2 : 3.5)) * arc;
+            const glow = Math.exp(-d / (outer ? 19 : 10)) * arc;
+            const haze = Math.exp(-((d / (outer ? 56 : 30)) ** 1.4)) * arc;
+            red += (93 + 145 * hot) * narrow + (13 + 70 * hot) * sheath;
+            green += 205 * narrow + 128 * sheath + 74 * glow + 26 * haze;
+            blue += 230 * narrow + 155 * sheath + 177 * glow + 86 * haze;
             if (outer) {
               const fade = Math.min(1, (margin - rim) / (margin * .28));
               const edge = fade * fade * (3 - 2 * fade);
@@ -268,7 +299,7 @@ function makeCanvasRenderer(canvas) {
       ctx.clearRect(0, 0, canvas.width / dpr, canvas.height / dpr);
       ctx.drawImage(scratch, cx - extent, cy - extent, extent * 2, extent * 2);
     },
-    destroy() { map = transport = null; }
+    destroy() { map = transport = relief = null; }
   };
 }
 
@@ -279,7 +310,8 @@ export function createEarthRenderer(container, invalidate, signal) {
   container.prepend(canvas);
   let renderer;
   try { renderer = makeWebGLRenderer(canvas); } catch (error) { console.warn('WebGL globe:', error); }
-  const images = [new Image(), new Image()];
+  const masks = ['./world-mask.webp','./transport-mask.webp','./relief.webp'];
+  const images = masks.map(() => new Image());
   function fallback() {
     const fresh = canvas.cloneNode();
     canvas.replaceWith(fresh);
@@ -299,7 +331,7 @@ export function createEarthRenderer(container, invalidate, signal) {
       renderer.setTexture(index,image);
       invalidate();
     };
-    image.src = new URL(index === 0 ? './world-mask.webp' : './transport-mask.webp', import.meta.url).href;
+    image.src = new URL(masks[index], import.meta.url).href;
   });
   return {
     render(view) {
